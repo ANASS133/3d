@@ -4,6 +4,17 @@ export type LightingMood = 'golden' | 'candlelight' | 'daylight';
 
 export type CameraMode = 'third' | 'first';
 
+export type HijabStyleId = 'rose' | 'champagne' | 'emerald' | 'sage' | 'navy' | 'burgundy';
+
+export type AnassSuitId = 'espresso' | 'navy' | 'charcoal' | 'camel';
+
+export interface CharacterAppearance {
+  mariamHijab: HijabStyleId;
+  anassSuit: AnassSuitId;
+  mariamGlbName?: string;
+  anassGlbName?: string;
+}
+
 export type ArtPalette =
   | 'sunset'
   | 'ocean'
@@ -79,6 +90,7 @@ export interface MuseumSettings {
   loveLetterBody: string;
   loveLetterSignature: string;
   customSongName?: string;
+  appearance: CharacterAppearance;
 }
 
 export type InteractionTarget =

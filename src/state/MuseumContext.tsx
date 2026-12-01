@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { ANASS_ROOM_LINES, DEFAULT_MEMORIES, DEFAULT_SETTINGS, ROOMS } from '../data/museumLayout';
 import {
   CameraMode,
+  CharacterAppearance,
   GuideMessage,
   InteractionTarget,
   LightingMood,
@@ -14,12 +15,15 @@ import { audioEngine } from '../utils/audioEngine';
 import {
   buildBackupJson,
   clearAllSavedMuseumData,
+  clearCharacterGlb,
   clearCustomSong,
+  loadCharacterGlb,
   loadCustomSong,
   loadSavedMemories,
   loadSavedSettings,
   parseBackupJson,
   processImageFileToDataUrl,
+  saveCharacterGlb,
   saveCustomSong,
   saveMemoriesMap,
   saveSettings,
@@ -66,6 +70,13 @@ interface MuseumContextValue {
   setLightingMood: (mood: LightingMood) => void;
   cameraMode: CameraMode;
   toggleCameraMode: () => void;
+  holdingHands: boolean;
+  toggleHoldingHands: () => void;
+  mariamGlbUrl: string | null;
+  anassGlbUrl: string | null;
+  updateAppearance: (patch: Partial<CharacterAppearance>) => Promise<void>;
+  uploadCharacterModel: (who: 'mariam' | 'anass', file: File) => Promise<void>;
+  removeCharacterModel: (who: 'mariam' | 'anass') => Promise<void>;
   guideMessage: GuideMessage | null;
   askAnass: (roomId?: RoomId, speak?: boolean) => void;
   dismissGuideMessage: () => void;
@@ -117,6 +128,9 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [activeRoom, setActiveRoomState] = useState<RoomDef>(ROOMS[0]);
   const [lightingMood, setLightingMood] = useState<LightingMood>('golden');
   const [cameraMode, setCameraMode] = useState<CameraMode>('third');
+  const [holdingHands, setHoldingHands] = useState(false);
+  const [mariamGlbUrl, setMariamGlbUrl] = useState<string | null>(null);
+  const [anassGlbUrl, setAnassGlbUrl] = useState<string | null>(null);
   const [guideMessage, setGuideMessage] = useState<GuideMessage | null>(null);
   const [openDoors, setOpenDoors] = useState<Record<string, boolean>>({});
   const [interactionTarget, setInteractionTarget] = useState<InteractionTarget | null>(null);
@@ -159,18 +173,42 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     sprint: false,
   });
 
-  // Load persisted data from IndexedDB on mount
+  // Load persisted data from IndexedDB on mount (+ check optional static public/models/*.glb)
   useEffect(() => {
     let mounted = true;
+    let mObjUrl: string | null = null;
+    let aObjUrl: string | null = null;
+
+    const probeStaticGlb = async (path: string): Promise<string | null> => {
+      try {
+        const res = await fetch(path, { method: 'HEAD' });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && !ct.includes('text/html')) return path;
+      } catch {
+        // Ignore when file not present
+      }
+      return null;
+    };
+
     (async () => {
-      const [loadedSettings, loadedPatches, loadedSong] = await Promise.all([
-        loadSavedSettings(),
-        loadSavedMemories(),
-        loadCustomSong(),
-      ]);
+      const [loadedSettings, loadedPatches, loadedSong, loadedMariamGlb, loadedAnassGlb] =
+        await Promise.all([
+          loadSavedSettings(),
+          loadSavedMemories(),
+          loadCustomSong(),
+          loadCharacterGlb('mariam'),
+          loadCharacterGlb('anass'),
+        ]);
       if (!mounted) return;
       if (loadedSettings) {
-        setSettings({ ...DEFAULT_SETTINGS, ...loadedSettings });
+        setSettings({
+          ...DEFAULT_SETTINGS,
+          ...loadedSettings,
+          appearance: {
+            ...DEFAULT_SETTINGS.appearance,
+            ...(loadedSettings.appearance ?? {}),
+          },
+        });
       }
       if (loadedPatches && Object.keys(loadedPatches).length > 0) {
         setSavedPatches(loadedPatches);
@@ -185,9 +223,36 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         audioEngine.setCustomSongBlob(loadedSong.blob);
         setSettings((prev) => ({ ...prev, customSongName: loadedSong.name }));
       }
+
+      if (loadedMariamGlb) {
+        mObjUrl = URL.createObjectURL(loadedMariamGlb.blob);
+        setMariamGlbUrl(mObjUrl);
+        setSettings((prev) => ({
+          ...prev,
+          appearance: { ...prev.appearance, mariamGlbName: loadedMariamGlb.name },
+        }));
+      } else {
+        const staticM = await probeStaticGlb('/models/mariam.glb');
+        if (mounted && staticM) setMariamGlbUrl(staticM);
+      }
+
+      if (loadedAnassGlb) {
+        aObjUrl = URL.createObjectURL(loadedAnassGlb.blob);
+        setAnassGlbUrl(aObjUrl);
+        setSettings((prev) => ({
+          ...prev,
+          appearance: { ...prev.appearance, anassGlbName: loadedAnassGlb.name },
+        }));
+      } else {
+        const staticA = await probeStaticGlb('/models/anass.glb');
+        if (mounted && staticA) setAnassGlbUrl(staticA);
+      }
     })();
+
     return () => {
       mounted = false;
+      if (mObjUrl) URL.revokeObjectURL(mObjUrl);
+      if (aObjUrl) URL.revokeObjectURL(aObjUrl);
     };
   }, []);
 
@@ -216,6 +281,14 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const toggleCameraMode = useCallback(() => {
     setCameraMode((prev) => (prev === 'third' ? 'first' : 'third'));
+  }, []);
+
+  const toggleHoldingHands = useCallback(() => {
+    setHoldingHands((prev) => {
+      const next = !prev;
+      audioEngine.playInspectChime();
+      return next;
+    });
   }, []);
 
   const dismissGuideMessage = useCallback(() => {
@@ -396,6 +469,59 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [settings]
   );
 
+  const updateAppearance = useCallback(
+    async (patch: Partial<CharacterAppearance>) => {
+      const next: MuseumSettings = {
+        ...settings,
+        appearance: { ...settings.appearance, ...patch },
+      };
+      setSettings(next);
+      await saveSettings(next);
+    },
+    [settings]
+  );
+
+  const uploadCharacterModel = useCallback(
+    async (who: 'mariam' | 'anass', file: File) => {
+      await saveCharacterGlb(who, file, file.name);
+      const url = URL.createObjectURL(file);
+      if (who === 'mariam') {
+        setMariamGlbUrl((prev) => {
+          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+          return url;
+        });
+        await updateAppearance({ mariamGlbName: file.name });
+      } else {
+        setAnassGlbUrl((prev) => {
+          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+          return url;
+        });
+        await updateAppearance({ anassGlbName: file.name });
+      }
+    },
+    [updateAppearance]
+  );
+
+  const removeCharacterModel = useCallback(
+    async (who: 'mariam' | 'anass') => {
+      await clearCharacterGlb(who);
+      if (who === 'mariam') {
+        setMariamGlbUrl((prev) => {
+          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+          return null;
+        });
+        await updateAppearance({ mariamGlbName: undefined });
+      } else {
+        setAnassGlbUrl((prev) => {
+          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+          return null;
+        });
+        await updateAppearance({ anassGlbName: undefined });
+      }
+    },
+    [updateAppearance]
+  );
+
   const uploadSong = useCallback(
     async (file: File) => {
       await saveCustomSong(file, file.name);
@@ -442,6 +568,8 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const resetAll = useCallback(async () => {
     await clearAllSavedMuseumData();
     audioEngine.setCustomSongBlob(null);
+    setMariamGlbUrl(null);
+    setAnassGlbUrl(null);
     setSettings(DEFAULT_SETTINGS);
     setSavedPatches({});
     setMemories(DEFAULT_MEMORIES);
@@ -460,6 +588,13 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setLightingMood,
         cameraMode,
         toggleCameraMode,
+        holdingHands,
+        toggleHoldingHands,
+        mariamGlbUrl,
+        anassGlbUrl,
+        updateAppearance,
+        uploadCharacterModel,
+        removeCharacterModel,
         guideMessage,
         askAnass,
         dismissGuideMessage,

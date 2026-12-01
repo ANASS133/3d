@@ -1,18 +1,122 @@
-import { DoorDef, MemoryExhibit, MuseumSettings, RoomDef, SculptureExhibit } from '../types/museum';
+import {
+  AnassSuitId,
+  DoorDef,
+  HijabStyleId,
+  MemoryExhibit,
+  MuseumSettings,
+  RoomDef,
+  SculptureExhibit,
+} from '../types/museum';
 
 export const WALL_HEIGHT = 4.6;
 export const WALL_THICKNESS = 0.4;
+
+export const HIJAB_PALETTES: Record<
+  HijabStyleId,
+  { name: string; hijab: string; hijabSheen: string; inner: string; coat: string; dress: string }
+> = {
+  rose: {
+    name: 'Dusty Rose Silk',
+    hijab: '#c88792',
+    hijabSheen: '#f4c5cd',
+    inner: '#8c535f',
+    coat: '#b2727e',
+    dress: '#f5ede2',
+  },
+  champagne: {
+    name: 'Champagne Ivory',
+    hijab: '#dfd0b8',
+    hijabSheen: '#fff7e8',
+    inner: '#a38f73',
+    coat: '#c9b496',
+    dress: '#faf5ec',
+  },
+  emerald: {
+    name: 'Emerald Satin',
+    hijab: '#2e6656',
+    hijabSheen: '#7cc2ac',
+    inner: '#1c4237',
+    coat: '#265347',
+    dress: '#f4eee4',
+  },
+  sage: {
+    name: 'Soft Sage',
+    hijab: '#8ca18b',
+    hijabSheen: '#d0e2cf',
+    inner: '#5a6e5a',
+    coat: '#768c76',
+    dress: '#f6f1e8',
+  },
+  navy: {
+    name: 'Midnight Silk',
+    hijab: '#2a3a59',
+    hijabSheen: '#7f99c9',
+    inner: '#182338',
+    coat: '#23304a',
+    dress: '#f2ece3',
+  },
+  burgundy: {
+    name: 'Royal Burgundy',
+    hijab: '#752b3b',
+    hijabSheen: '#cf7d8d',
+    inner: '#4c1a25',
+    coat: '#632331',
+    dress: '#f6eee4',
+  },
+};
+
+export const ANASS_SUIT_PALETTES: Record<
+  AnassSuitId,
+  { name: string; blazer: string; blazerSheen: string; trousers: string; shirt: string; accent: string }
+> = {
+  espresso: {
+    name: 'Warm Espresso',
+    blazer: '#2b2420',
+    blazerSheen: '#6b594e',
+    trousers: '#3e3631',
+    shirt: '#f5efe6',
+    accent: '#e0ba72',
+  },
+  navy: {
+    name: 'Midnight Navy',
+    blazer: '#1f2a40',
+    blazerSheen: '#536891',
+    trousers: '#2d374a',
+    shirt: '#f7f3ec',
+    accent: '#dfb870',
+  },
+  charcoal: {
+    name: 'Gallery Charcoal',
+    blazer: '#2d2f33',
+    blazerSheen: '#6e737d',
+    trousers: '#42454a',
+    shirt: '#f5f2ed',
+    accent: '#d9b574',
+  },
+  camel: {
+    name: 'Tailored Camel',
+    blazer: '#9e7955',
+    blazerSheen: '#d6b490',
+    trousers: '#3b332d',
+    shirt: '#faf5ec',
+    accent: '#402c1f',
+  },
+};
 
 export const DEFAULT_SETTINGS: MuseumSettings = {
   museumTitle: 'ANASS & MARIAM',
   coupleSubtitle: 'A Private Gallery of Our Favorite Moments',
   welcomeQuote:
-    'Welcome, Mariam — Anass is right beside you to guide you through every room of our story. Walk freely, open doors, and hang your favorite photos on these walls.',
+    'Welcome, Mariam — Anass is right beside you to guide you through every room of our story. Walk freely, hold hands, open doors, and hang your favorite photos on these walls.',
   loveLetterTitle: 'To My Dearest Mariam',
   loveLetterDate: 'Forever & Always',
   loveLetterBody:
     'Dear Mariam,\n\nI built this quiet little museum so that our favorite moments always have a home of their own — and so I can always walk right beside you through every chapter of us.\n\nFrom the first smile we shared to every ordinary afternoon that somehow turned unforgettable, exploring life with you is the greatest exhibition I could ever ask for.\n\nReplace any frame on these walls with our favorite photos — this gallery belongs to you, now and always.',
   loveLetterSignature: 'Forever yours, Anass',
+  appearance: {
+    mariamHijab: 'rose',
+    anassSuit: 'espresso',
+  },
 };
 
 export const ANASS_ROOM_LINES: Record<string, { title: string; lines: string[] }> = {

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  Box,
   Check,
   Download,
   Heart,
@@ -7,15 +8,16 @@ import {
   Music,
   Navigation,
   RotateCcw,
+  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import { ROOMS } from '../../data/museumLayout';
+import { ANASS_SUIT_PALETTES, HIJAB_PALETTES, ROOMS } from '../../data/museumLayout';
 import { useMuseum } from '../../state/MuseumContext';
-import { RoomId } from '../../types/museum';
+import { AnassSuitId, HijabStyleId, RoomId } from '../../types/museum';
 
-type Tab = 'photos' | 'details' | 'backup';
+type Tab = 'photos' | 'avatars' | 'details' | 'backup';
 
 export const CuratorModal: React.FC = () => {
   const {
@@ -28,6 +30,11 @@ export const CuratorModal: React.FC = () => {
     clearMemoryPhoto,
     updateMemory,
     updateSettings,
+    updateAppearance,
+    mariamGlbUrl,
+    anassGlbUrl,
+    uploadCharacterModel,
+    removeCharacterModel,
     uploadSong,
     removeSong,
     musicVolume,
@@ -48,6 +55,8 @@ export const CuratorModal: React.FC = () => {
   const batchInputRef = useRef<HTMLInputElement>(null);
   const songInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
+  const mariamGlbRef = useRef<HTMLInputElement>(null);
+  const anassGlbRef = useRef<HTMLInputElement>(null);
 
   if (activeModal?.type !== 'curator') return null;
 
@@ -159,10 +168,11 @@ export const CuratorModal: React.FC = () => {
 
         {/* Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-3 bg-[#120e0b]">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 ['photos', `Gallery Photos (${customizedCount}/${memories.length})`],
+                ['avatars', 'Mariam & Anass'],
                 ['details', 'Title, Love Letter & Music'],
                 ['backup', 'Backup & Share'],
               ] as [Tab, string][]
@@ -329,6 +339,202 @@ export const CuratorModal: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {tab === 'avatars' && (
+            <div className="max-w-3xl mx-auto space-y-6">
+              {/* Mariam Hijab & Dress Wardrobe */}
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-serif-display text-2xl font-semibold text-[#fbf3e6] flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#e79aa6]" />
+                      Mariam’s Hijab &amp; Gallery Wardrobe
+                    </h3>
+                    <p className="text-xs text-[#baa894]">
+                      Changes Mariam’s silk hijab, satin undercap, and tailored coat live in 3D.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {(Object.keys(HIJAB_PALETTES) as HijabStyleId[]).map((id) => {
+                    const p = HIJAB_PALETTES[id];
+                    const selected = (settings.appearance?.mariamHijab ?? 'rose') === id;
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => {
+                          void updateAppearance({ mariamHijab: id });
+                          flash(`Mariam's hijab updated to ${p.name}!`);
+                        }}
+                        className={`flex items-center gap-3 rounded-xl border p-3 text-left transition cursor-pointer ${
+                          selected
+                            ? 'border-[#e79aa6] bg-[#e79aa6]/15'
+                            : 'border-white/10 bg-black/25 hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="flex -space-x-1.5 shrink-0">
+                          <span
+                            className="w-6 h-6 rounded-full border border-white/30 shadow"
+                            style={{ backgroundColor: p.hijab }}
+                          />
+                          <span
+                            className="w-6 h-6 rounded-full border border-white/30 shadow"
+                            style={{ backgroundColor: p.dress }}
+                          />
+                        </div>
+                        <span className="text-xs font-medium text-[#f5eadc]">{p.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Anass Museum Guide Suit Wardrobe */}
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+                <div>
+                  <h3 className="font-serif-display text-2xl font-semibold text-[#fbf3e6] flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#d8b26e]" />
+                    Anass’s Museum Guide Jacket
+                  </h3>
+                  <p className="text-xs text-[#baa894]">
+                    Pick Anass’s tailored wool blazer &amp; trouser palette.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {(Object.keys(ANASS_SUIT_PALETTES) as AnassSuitId[]).map((id) => {
+                    const p = ANASS_SUIT_PALETTES[id];
+                    const selected = (settings.appearance?.anassSuit ?? 'espresso') === id;
+                    return (
+                      <button
+                        key={id}
+                        onClick={() => {
+                          void updateAppearance({ anassSuit: id });
+                          flash(`Anass's blazer updated to ${p.name}!`);
+                        }}
+                        className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition cursor-pointer ${
+                          selected
+                            ? 'border-[#d8b26e] bg-[#d8b26e]/15'
+                            : 'border-white/10 bg-black/25 hover:bg-white/5'
+                        }`}
+                      >
+                        <span
+                          className="w-6 h-6 rounded-full border border-white/30 shrink-0 shadow"
+                          style={{ backgroundColor: p.blazer }}
+                        />
+                        <span className="text-xs font-medium text-[#f5eadc]">{p.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Custom 3D .GLB / Ready Player Me / Mixamo Avatar Loader */}
+              <div className="rounded-2xl border border-[#d8b26e]/30 bg-[#d8b26e]/[0.05] p-5 space-y-4">
+                <div>
+                  <h3 className="font-serif-display text-2xl font-semibold text-[#fbf3e6] flex items-center gap-2">
+                    <Box className="w-4 h-4 text-[#e3bc76]" />
+                    Custom 3D Avatar Models (.glb / Ready Player Me / Mixamo)
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[#cfc0ae] mt-1">
+                    Want ultra-realistic or custom-sculpted 3D models? Upload rigged{' '}
+                    <code className="text-[#f3cf88]">.glb</code> avatars below (or drop{' '}
+                    <code className="text-[#f3cf88]">mariam.glb</code> &amp;{' '}
+                    <code className="text-[#f3cf88]">anass.glb</code> into{' '}
+                    <code className="text-[#f3cf88]">public/models/</code>). Embedded Idle, Walk, and Talk animations
+                    play automatically!
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3.5">
+                  {/* Mariam GLB card */}
+                  <div className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-[#fae7ec]">Mariam 3D Model</span>
+                      <span className="text-[10px] uppercase tracking-wider text-[#d8b26e]">
+                        {mariamGlbUrl ? 'Custom GLB' : 'Built-in Sculpt'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#baa894] truncate">
+                      {settings.appearance?.mariamGlbName ??
+                        (mariamGlbUrl ? 'Loaded from public/models/mariam.glb' : 'Using sculpted silk hijab avatar')}
+                    </p>
+                    <input
+                      ref={mariamGlbRef}
+                      type="file"
+                      accept=".glb,.gltf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void uploadCharacterModel('mariam', f).then(() => flash('Loaded Mariam 3D .glb model!'));
+                      }}
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => mariamGlbRef.current?.click()}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d8b26e]/20 hover:bg-[#d8b26e]/30 border border-[#d8b26e]/40 px-3 py-1.5 text-xs font-medium text-[#fae7c4] cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        Upload .glb
+                      </button>
+                      {settings.appearance?.mariamGlbName && (
+                        <button
+                          onClick={() => void removeCharacterModel('mariam').then(() => flash('Restored built-in Mariam avatar.'))}
+                          className="rounded-full border border-white/15 p-1.5 text-[#cbb8a1] hover:bg-white/10 cursor-pointer"
+                          title="Revert to built-in avatar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Anass GLB card */}
+                  <div className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-[#f5e3c2]">Anass 3D Model</span>
+                      <span className="text-[10px] uppercase tracking-wider text-[#d8b26e]">
+                        {anassGlbUrl ? 'Custom GLB' : 'Built-in Sculpt'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#baa894] truncate">
+                      {settings.appearance?.anassGlbName ??
+                        (anassGlbUrl ? 'Loaded from public/models/anass.glb' : 'Using sculpted museum guide avatar')}
+                    </p>
+                    <input
+                      ref={anassGlbRef}
+                      type="file"
+                      accept=".glb,.gltf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void uploadCharacterModel('anass', f).then(() => flash('Loaded Anass 3D .glb model!'));
+                      }}
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => anassGlbRef.current?.click()}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d8b26e]/20 hover:bg-[#d8b26e]/30 border border-[#d8b26e]/40 px-3 py-1.5 text-xs font-medium text-[#fae7c4] cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        Upload .glb
+                      </button>
+                      {settings.appearance?.anassGlbName && (
+                        <button
+                          onClick={() => void removeCharacterModel('anass').then(() => flash('Restored built-in Anass avatar.'))}
+                          className="rounded-full border border-white/15 p-1.5 text-[#cbb8a1] hover:bg-white/10 cursor-pointer"
+                          title="Revert to built-in avatar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}

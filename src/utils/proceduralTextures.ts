@@ -662,3 +662,78 @@ export function createNameTagTexture(
   tex.anisotropy = 4;
   return tex;
 }
+
+/**
+ * Generates a fine procedural woven fabric bump texture ('silk' or 'wool')
+ * for realistic gallery spotlight sheen on Mariam's hijab/dress & Anass's blazer.
+ */
+export function createFabricBumpTexture(kind: 'silk' | 'wool'): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, size, size);
+
+  if (kind === 'silk') {
+    // Subtle satin diagonal weave + gentle vertical drape folds
+    for (let y = 0; y < size; y += 2) {
+      ctx.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+      ctx.fillRect(0, y, size, 1);
+    }
+    for (let x = 0; x < size; x += 32) {
+      const grad = ctx.createLinearGradient(x, 0, x + 32, 0);
+      grad.addColorStop(0, 'rgba(255,255,255,0.16)');
+      grad.addColorStop(0.5, 'rgba(0,0,0,0.12)');
+      grad.addColorStop(1, 'rgba(255,255,255,0.16)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, 0, 32, size);
+    }
+  } else {
+    // Fine tailored wool twill crosshatch
+    for (let i = -size; i < size * 2; i += 4) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + size, size);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+      ctx.beginPath();
+      ctx.moveTo(i + 2, 0);
+      ctx.lineTo(i + 2 - size, size);
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(kind === 'silk' ? 3 : 6, kind === 'silk' ? 3 : 6);
+  return tex;
+}
+
+/**
+ * Generates a soft ambient occlusion contact shadow disk for grounding characters on the floor.
+ */
+export function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(18, 12, 8, 0.58)');
+  grad.addColorStop(0.55, 'rgba(18, 12, 8, 0.24)');
+  grad.addColorStop(1, 'rgba(18, 12, 8, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

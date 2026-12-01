@@ -67,6 +67,8 @@ export type StoredMemoryPatch = {
 const SETTINGS_KEY = 'museum_settings_v1';
 const MEMORIES_KEY = 'museum_memories_v1';
 const SONG_KEY = 'museum_custom_song_v1';
+const MARIAM_GLB_KEY = 'museum_mariam_glb_v1';
+const ANASS_GLB_KEY = 'museum_anass_glb_v1';
 
 export async function loadSavedSettings(): Promise<Partial<MuseumSettings> | undefined> {
   return idbGet<Partial<MuseumSettings>>(SETTINGS_KEY);
@@ -96,10 +98,30 @@ export async function clearCustomSong(): Promise<void> {
   await idbDelete(SONG_KEY);
 }
 
+export async function saveCharacterGlb(
+  who: 'mariam' | 'anass',
+  blob: Blob,
+  name: string
+): Promise<void> {
+  await idbSet(who === 'mariam' ? MARIAM_GLB_KEY : ANASS_GLB_KEY, { blob, name });
+}
+
+export async function loadCharacterGlb(
+  who: 'mariam' | 'anass'
+): Promise<{ blob: Blob; name: string } | undefined> {
+  return idbGet<{ blob: Blob; name: string }>(who === 'mariam' ? MARIAM_GLB_KEY : ANASS_GLB_KEY);
+}
+
+export async function clearCharacterGlb(who: 'mariam' | 'anass'): Promise<void> {
+  await idbDelete(who === 'mariam' ? MARIAM_GLB_KEY : ANASS_GLB_KEY);
+}
+
 export async function clearAllSavedMuseumData(): Promise<void> {
   await idbDelete(SETTINGS_KEY);
   await idbDelete(MEMORIES_KEY);
   await idbDelete(SONG_KEY);
+  await idbDelete(MARIAM_GLB_KEY);
+  await idbDelete(ANASS_GLB_KEY);
 }
 
 /**

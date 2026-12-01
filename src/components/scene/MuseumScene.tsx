@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { Sky, Sparkles, Stars } from '@react-three/drei';
+import { Environment, Lightformer, Sky, Sparkles, Stars } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
 import { useMuseum } from '../../state/MuseumContext';
 import { LightingMood } from '../../types/museum';
@@ -113,6 +113,34 @@ const LightingRig: React.FC = () => {
         />
       )}
       {m.showStars && <Stars radius={80} depth={40} count={2200} factor={3.2} saturation={0.4} fade speed={0.5} />}
+
+      {/* Offline procedural gallery IBL for realistic fabric sheen, gold & skin reflections */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer
+          form="rect"
+          intensity={lightingMood === 'candlelight' ? 1.3 : 2.1}
+          color={lightingMood === 'candlelight' ? '#ffd08f' : '#fff2db'}
+          scale={[16, 10, 1]}
+          position={[0, 8, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={1.1}
+          color="#ffe0ad"
+          scale={8}
+          position={[10, 4, 8]}
+          target={[0, 1.5, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.85}
+          color={lightingMood === 'candlelight' ? '#7089c7' : '#f2dfc4'}
+          scale={[14, 5, 1]}
+          position={[-12, 3, -6]}
+          rotation={[0, Math.PI / 2, 0]}
+        />
+      </Environment>
 
       <ambientLight color={m.ambientColor} intensity={m.ambientIntensity} />
       <hemisphereLight args={[m.hemiSky, m.hemiGround, m.hemiIntensity]} />

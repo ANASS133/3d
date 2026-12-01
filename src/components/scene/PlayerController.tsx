@@ -104,6 +104,7 @@ export const PlayerController: React.FC = () => {
     setActiveRoom,
     cameraMode,
     toggleCameraMode,
+    toggleHoldingHands,
     askAnass,
     setInteractionTarget,
     activeModal,
@@ -142,6 +143,8 @@ export const PlayerController: React.FC = () => {
   cameraModeRef.current = cameraMode;
   const toggleCameraRef = useRef(toggleCameraMode);
   toggleCameraRef.current = toggleCameraMode;
+  const toggleHandsRef = useRef(toggleHoldingHands);
+  toggleHandsRef.current = toggleHoldingHands;
   const askAnassRef = useRef(askAnass);
   askAnassRef.current = askAnass;
   const activeRoomRef = useRef(activeRoom);
@@ -174,6 +177,9 @@ export const PlayerController: React.FC = () => {
       } else if (e.code === 'KeyG') {
         e.preventDefault();
         askAnassRef.current(activeRoomRef.current.id, true);
+      } else if (e.code === 'KeyH') {
+        e.preventDefault();
+        toggleHandsRef.current();
       }
     };
 

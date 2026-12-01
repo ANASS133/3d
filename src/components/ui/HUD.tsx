@@ -3,6 +3,7 @@ import {
   Camera,
   DoorOpen,
   Flame,
+  Heart,
   ImagePlus,
   Map,
   Maximize2,
@@ -32,6 +33,8 @@ export const HUD: React.FC = () => {
     setLightingMood,
     cameraMode,
     toggleCameraMode,
+    holdingHands,
+    toggleHoldingHands,
     guideMessage,
     askAnass,
     dismissGuideMessage,
@@ -121,6 +124,20 @@ export const HUD: React.FC = () => {
 
         {/* Right Action Toolbar */}
         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+          <button
+            onClick={toggleHoldingHands}
+            title="Walk Hand in Hand with Anass (H)"
+            className={`inline-flex items-center gap-1.5 rounded-full border backdrop-blur-md px-3.5 py-2 text-xs font-medium transition cursor-pointer shadow-lg ${
+              holdingHands
+                ? 'border-[#f4a9b6] bg-[#c86a7b]/45 text-[#fff1f4] shadow-[0_0_18px_rgba(231,154,166,0.45)]'
+                : 'border-white/15 bg-[#120e0b]/75 hover:bg-[#221b15]/90 text-[#efe3d2]'
+            }`}
+          >
+            <Heart className={`w-3.5 h-3.5 ${holdingHands ? 'fill-[#ffc7d0] text-[#ffc7d0]' : 'text-[#e79aa6]'}`} />
+            <span className="hidden sm:inline">{holdingHands ? 'Holding Hands' : 'Hold Hands'}</span>
+            <kbd className="hidden md:inline rounded bg-black/30 px-1.5 py-0.5 text-[10px] text-[#f2bcc4]">H</kbd>
+          </button>
+
           <button
             onClick={() => askAnass(activeRoom.id, true)}
             title="Ask Anass (Your Guide) for commentary (G)"
@@ -284,7 +301,8 @@ export const HUD: React.FC = () => {
             className="pointer-events-auto rounded-full border border-white/15 bg-[#120e0b]/70 hover:bg-[#201914]/90 backdrop-blur-md px-4 py-1.5 text-[11px] text-[#d9cbb8] transition cursor-pointer"
           >
             Click to lock mouse · Drag to orbit · <span className="text-[#e6c88c]">WASD/ZQSD</span> move Mariam ·{' '}
-            <span className="text-[#e6c88c]">V</span> camera · <span className="text-[#e6c88c]">G</span> ask Anass
+            <span className="text-[#e6c88c]">H</span> hold hands · <span className="text-[#e6c88c]">V</span> camera ·{' '}
+            <span className="text-[#e6c88c]">G</span> ask Anass
           </button>
         )}
       </div>
