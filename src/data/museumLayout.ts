@@ -13,8 +13,27 @@ export const WALL_THICKNESS = 0.4;
 
 export const HIJAB_PALETTES: Record<
   HijabStyleId,
-  { name: string; hijab: string; hijabSheen: string; inner: string; coat: string; dress: string }
+  {
+    name: string;
+    hijab: string;
+    hijabSheen: string;
+    inner: string;
+    coat: string;
+    dress: string;
+    floralPanel?: boolean;
+    beadedTrim?: boolean;
+  }
 > = {
+  signature: {
+    name: 'Mariam’s Signature (Taupe & Floral)',
+    hijab: '#a78e74',
+    hijabSheen: '#dfd0bc',
+    inner: '#6e5946',
+    coat: '#1d1c1f',
+    dress: '#1b1a1d',
+    floralPanel: true,
+    beadedTrim: true,
+  },
   rose: {
     name: 'Dusty Rose Silk',
     hijab: '#c88792',
@@ -22,6 +41,7 @@ export const HIJAB_PALETTES: Record<
     inner: '#8c535f',
     coat: '#b2727e',
     dress: '#f5ede2',
+    beadedTrim: true,
   },
   champagne: {
     name: 'Champagne Ivory',
@@ -30,6 +50,7 @@ export const HIJAB_PALETTES: Record<
     inner: '#a38f73',
     coat: '#c9b496',
     dress: '#faf5ec',
+    beadedTrim: true,
   },
   emerald: {
     name: 'Emerald Satin',
@@ -67,10 +88,27 @@ export const HIJAB_PALETTES: Record<
 
 export const ANASS_SUIT_PALETTES: Record<
   AnassSuitId,
-  { name: string; blazer: string; blazerSheen: string; trousers: string; shirt: string; accent: string }
+  {
+    name: string;
+    blazer: string;
+    blazerSheen: string;
+    trousers: string;
+    shirt: string;
+    accent: string;
+    isPolo?: boolean;
+  }
 > = {
+  signature: {
+    name: 'Anass’s Signature Black Polo',
+    blazer: '#19191c',
+    blazerSheen: '#45454d',
+    trousers: '#232429',
+    shirt: '#161618',
+    accent: '#c8ccd4',
+    isPolo: true,
+  },
   espresso: {
-    name: 'Warm Espresso',
+    name: 'Warm Espresso Blazer',
     blazer: '#2b2420',
     blazerSheen: '#6b594e',
     trousers: '#3e3631',
@@ -78,7 +116,7 @@ export const ANASS_SUIT_PALETTES: Record<
     accent: '#e0ba72',
   },
   navy: {
-    name: 'Midnight Navy',
+    name: 'Midnight Navy Blazer',
     blazer: '#1f2a40',
     blazerSheen: '#536891',
     trousers: '#2d374a',
@@ -86,7 +124,7 @@ export const ANASS_SUIT_PALETTES: Record<
     accent: '#dfb870',
   },
   charcoal: {
-    name: 'Gallery Charcoal',
+    name: 'Gallery Charcoal Blazer',
     blazer: '#2d2f33',
     blazerSheen: '#6e737d',
     trousers: '#42454a',
@@ -94,7 +132,7 @@ export const ANASS_SUIT_PALETTES: Record<
     accent: '#d9b574',
   },
   camel: {
-    name: 'Tailored Camel',
+    name: 'Tailored Camel Blazer',
     blazer: '#9e7955',
     blazerSheen: '#d6b490',
     trousers: '#3b332d',
@@ -114,8 +152,9 @@ export const DEFAULT_SETTINGS: MuseumSettings = {
     'Dear Mariam,\n\nI built this quiet little museum so that our favorite moments always have a home of their own — and so I can always walk right beside you through every chapter of us.\n\nFrom the first smile we shared to every ordinary afternoon that somehow turned unforgettable, exploring life with you is the greatest exhibition I could ever ask for.\n\nReplace any frame on these walls with our favorite photos — this gallery belongs to you, now and always.',
   loveLetterSignature: 'Forever yours, Anass',
   appearance: {
-    mariamHijab: 'rose',
-    anassSuit: 'espresso',
+    mariamHijab: 'signature',
+    anassSuit: 'signature',
+    likenessVersion: 2,
   },
 };
 

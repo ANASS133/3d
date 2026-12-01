@@ -242,6 +242,276 @@ export function createLightWashTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/**
+ * Generates Mariam's signature black botanical floral-print fabric texture
+ * inspired directly by her photo (rich black base with sage-green leaves,
+ * coral-red blossoms, soft blush & cream organic motifs).
+ */
+export function createMariamFloralTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#19191d';
+  ctx.fillRect(0, 0, size, size);
+
+  let seed = 2026;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // Subtle dark charcoal botanical silhouettes in background
+  for (let i = 0; i < 36; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = 'rgba(72, 76, 84, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 26 + rand() * 24, 12 + rand() * 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Painterly sage & olive-green leaves
+  const greens = ['#7ea84c', '#5f8539', '#9ab868', '#b5c78b'];
+  for (let i = 0; i < 52; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 16 + rand() * 24;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = greens[Math.floor(rand() * greens.length)];
+    ctx.beginPath();
+    ctx.moveTo(-r, 0);
+    ctx.quadraticCurveTo(0, -r * 0.55, r, 0);
+    ctx.quadraticCurveTo(0, r * 0.55, -r, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Coral-red, rose-blush, cream & soft gold floral petals
+  const blooms = ['#d64e3e', '#e37762', '#ebb5b0', '#f0e2c6', '#e8c458'];
+  for (let i = 0; i < 38; i++) {
+    const cx = rand() * size;
+    const cy = rand() * size;
+    const col = blooms[Math.floor(rand() * blooms.length)];
+    const petals = 4 + Math.floor(rand() * 3);
+    const pr = 9 + rand() * 13;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = col;
+    for (let p = 0; p < petals; p++) {
+      ctx.rotate((Math.PI * 2) / petals);
+      ctx.beginPath();
+      ctx.ellipse(pr * 0.72, 0, pr * 0.7, pr * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#231f20';
+    ctx.beginPath();
+    ctx.arc(0, 0, pr * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.6, 1.6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Generates a high-detail stylized face skin + shading texture tailored to Mariam or Anass
+ * (wraps cleanly on a Three.js SphereGeometry with front face centered at u = 0.25 -> rotated -PI/2!).
+ * Wait: on SphereGeometry, +Z is at u = 0.25. Let's paint the face cleanly centered at u = 0.25!
+ */
+export function createCharacterFaceTexture(who: 'mariam' | 'anass'): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const cx = w * 0.25; // Three.js SphereGeometry local +Z maps to u = 0.25!
+  const cy = h * 0.5;
+
+  // Base radiant skin tone matching reference photos
+  ctx.fillStyle = who === 'mariam' ? '#e7baa0' : '#dfb69b';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle ambient face contour & cheekbone warmth
+  const faceGlow = ctx.createRadialGradient(cx, cy - 12, 10, cx, cy, 180);
+  faceGlow.addColorStop(0, who === 'mariam' ? 'rgba(255,232,216,0.34)' : 'rgba(252,224,204,0.24)');
+  faceGlow.addColorStop(0.7, 'rgba(210,158,128,0.08)');
+  faceGlow.addColorStop(1, 'rgba(155,108,82,0.16)');
+  ctx.fillStyle = faceGlow;
+  ctx.fillRect(0, 0, w, h);
+
+  if (who === 'mariam') {
+    // Soft rosy natural cheeks
+    [-64, 64].forEach((ox) => {
+      const blush = ctx.createRadialGradient(cx + ox, cy + 22, 4, cx + ox, cy + 22, 46);
+      blush.addColorStop(0, 'rgba(222, 122, 132, 0.42)');
+      blush.addColorStop(1, 'rgba(222, 122, 132, 0)');
+      ctx.fillStyle = blush;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy + 22, 46, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Soft subtle nose-bridge highlight & tip shadow
+    const noseHl = ctx.createLinearGradient(cx, cy - 18, cx, cy + 18);
+    noseHl.addColorStop(0, 'rgba(255,240,228,0.22)');
+    noseHl.addColorStop(1, 'rgba(190,132,108,0.24)');
+    ctx.fillStyle = noseHl;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4, 12, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Natural soft feathered dark-brown eyebrows
+    [-46, 46].forEach((ox, idx) => {
+      ctx.save();
+      ctx.translate(cx + ox, cy - 42);
+      ctx.rotate(idx === 0 ? -0.1 : 0.1);
+      ctx.strokeStyle = 'rgba(56, 39, 32, 0.85)';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-26, 4);
+      ctx.quadraticCurveTo(0, -6, 26, 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Sweet glossy rose-berry lips
+    const lipY = cy + 54;
+    ctx.fillStyle = '#bc606c';
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, lipY);
+    ctx.quadraticCurveTo(cx - 10, lipY - 12, cx, lipY - 5);
+    ctx.quadraticCurveTo(cx + 10, lipY - 12, cx + 28, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 20, cx - 28, lipY);
+    ctx.fill();
+
+    // Gloss highlight on lower lip
+    ctx.fillStyle = 'rgba(255, 228, 232, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(cx, lipY + 6, 13, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gentle smile line
+    ctx.strokeStyle = 'rgba(122, 52, 62, 0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 5, cx + 28, lipY);
+    ctx.stroke();
+  } else {
+    // Anass — Thick full dark eyebrows + groomed short boxed beard & mustache + tapered side fades!
+    let seed = 777;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    // Soft sideburn & cheek fade gradient + short beard base
+    const beardGrad = ctx.createRadialGradient(cx, cy + 88, 18, cx, cy + 66, 135);
+    beardGrad.addColorStop(0, 'rgba(28, 22, 19, 0.78)');
+    beardGrad.addColorStop(0.62, 'rgba(34, 26, 22, 0.45)');
+    beardGrad.addColorStop(1, 'rgba(34, 26, 22, 0)');
+    ctx.fillStyle = beardGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 82, 128, 82, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clear subtle skin patch right below lower lip (soul-patch contour)
+    ctx.fillStyle = 'rgba(223, 182, 155, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fine realistic beard & stubble hair strokes along jaw, chin, and cheeks
+    for (let i = 0; i < 1100; i++) {
+      const angle = (rand() - 0.5) * Math.PI * 1.12;
+      const rad = 52 + rand() * 76;
+      const bx = cx + Math.sin(angle) * rad * 1.15;
+      const by = cy + 36 + Math.cos(angle) * rad * 0.72;
+      if (by < cy + 16) continue;
+      // Leave mouth opening clean
+      if (Math.abs(bx - cx) < 34 && by > cy + 36 && by < cy + 64) continue;
+      ctx.fillStyle = `rgba(22, 17, 15, ${0.28 + rand() * 0.45})`;
+      ctx.fillRect(bx, by, 2.2, 4.2);
+    }
+
+    // Well-defined mustache curving cleanly around corners of mouth
+    ctx.strokeStyle = 'rgba(24, 18, 16, 0.85)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 38, cy + 48);
+    ctx.quadraticCurveTo(cx - 18, cy + 34, cx, cy + 37);
+    ctx.quadraticCurveTo(cx + 18, cy + 34, cx + 38, cy + 48);
+    ctx.stroke();
+
+    // Distinctive thick full dark eyebrows
+    [-46, 46].forEach((ox, idx) => {
+      ctx.save();
+      ctx.translate(cx + ox, cy - 42);
+      ctx.rotate(idx === 0 ? -0.05 : 0.05);
+      ctx.strokeStyle = 'rgba(22, 18, 16, 0.94)';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-29, 3);
+      ctx.quadraticCurveTo(0, -6, 29, 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Natural calm warm lips
+    const lipY = cy + 52;
+    ctx.fillStyle = '#b97b70';
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY - 8, cx + 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 15, cx - 26, lipY);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(115, 68, 60, 0.6)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 3, cx + 26, lipY);
+    ctx.stroke();
+
+    // Subtle tapered buzz fade shadow on sides & back of head
+    const fadeBand = ctx.createLinearGradient(0, h * 0.25, 0, h * 0.62);
+    fadeBand.addColorStop(0, 'rgba(26, 22, 20, 0.72)');
+    fadeBand.addColorStop(0.5, 'rgba(26, 22, 20, 0.25)');
+    fadeBand.addColorStop(1, 'rgba(26, 22, 20, 0)');
+    ctx.fillStyle = fadeBand;
+    // Left, right, and back zones (avoid forehead center around cx)
+    ctx.fillRect(0, h * 0.22, cx - 108, h * 0.42);
+    ctx.fillRect(cx + 108, h * 0.22, w - (cx + 108), h * 0.42);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 const PALETTES: Record<ArtPalette, [string, string, string, string]> = {
   sunset: ['#2c1828', '#8d3b46', '#e08e5a', '#fae0b8'],
   ocean: ['#132433', '#23516e', '#568ea3', '#d9e6e2'],
@@ -735,5 +1005,545 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Generates Mariam's signature black botanical floral-print fabric texture
+ * inspired directly by her photo (rich black base with sage-green leaves,
+ * coral-red blossoms, soft blush & cream organic motifs).
+ */
+export function createMariamFloralTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#19191d';
+  ctx.fillRect(0, 0, size, size);
+
+  let seed = 2026;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // Subtle dark charcoal botanical silhouettes in background
+  for (let i = 0; i < 36; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = 'rgba(72, 76, 84, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 26 + rand() * 24, 12 + rand() * 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Painterly sage & olive-green leaves
+  const greens = ['#7ea84c', '#5f8539', '#9ab868', '#b5c78b'];
+  for (let i = 0; i < 52; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 16 + rand() * 24;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = greens[Math.floor(rand() * greens.length)];
+    ctx.beginPath();
+    ctx.moveTo(-r, 0);
+    ctx.quadraticCurveTo(0, -r * 0.55, r, 0);
+    ctx.quadraticCurveTo(0, r * 0.55, -r, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Coral-red, rose-blush, cream & soft gold floral petals
+  const blooms = ['#d64e3e', '#e37762', '#ebb5b0', '#f0e2c6', '#e8c458'];
+  for (let i = 0; i < 38; i++) {
+    const cx = rand() * size;
+    const cy = rand() * size;
+    const col = blooms[Math.floor(rand() * blooms.length)];
+    const petals = 4 + Math.floor(rand() * 3);
+    const pr = 9 + rand() * 13;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = col;
+    for (let p = 0; p < petals; p++) {
+      ctx.rotate((Math.PI * 2) / petals);
+      ctx.beginPath();
+      ctx.ellipse(pr * 0.72, 0, pr * 0.7, pr * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#231f20';
+    ctx.beginPath();
+    ctx.arc(0, 0, pr * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.6, 1.6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Generates a high-detail stylized face skin + shading texture tailored to Mariam or Anass
+ * (wraps cleanly on a Three.js SphereGeometry with front face centered at u = 0.25 -> rotated -PI/2!).
+ * Wait: on SphereGeometry, +Z is at u = 0.25. Let's paint the face cleanly centered at u = 0.25!
+ */
+export function createCharacterFaceTexture(who: 'mariam' | 'anass'): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const cx = w * 0.25; // Three.js SphereGeometry local +Z maps to u = 0.25!
+  const cy = h * 0.5;
+
+  // Base radiant skin tone matching reference photos
+  ctx.fillStyle = who === 'mariam' ? '#e7baa0' : '#dfb69b';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle ambient face contour & cheekbone warmth
+  const faceGlow = ctx.createRadialGradient(cx, cy - 12, 10, cx, cy, 180);
+  faceGlow.addColorStop(0, who === 'mariam' ? 'rgba(255,232,216,0.34)' : 'rgba(252,224,204,0.24)');
+  faceGlow.addColorStop(0.7, 'rgba(210,158,128,0.08)');
+  faceGlow.addColorStop(1, 'rgba(155,108,82,0.16)');
+  ctx.fillStyle = faceGlow;
+  ctx.fillRect(0, 0, w, h);
+
+  if (who === 'mariam') {
+    // Soft rosy natural cheeks
+    [-64, 64].forEach((ox) => {
+      const blush = ctx.createRadialGradient(cx + ox, cy + 22, 4, cx + ox, cy + 22, 46);
+      blush.addColorStop(0, 'rgba(222, 122, 132, 0.42)');
+      blush.addColorStop(1, 'rgba(222, 122, 132, 0)');
+      ctx.fillStyle = blush;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy + 22, 46, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Soft subtle nose-bridge highlight & tip shadow
+    const noseHl = ctx.createLinearGradient(cx, cy - 18, cx, cy + 18);
+    noseHl.addColorStop(0, 'rgba(255,240,228,0.22)');
+    noseHl.addColorStop(1, 'rgba(190,132,108,0.24)');
+    ctx.fillStyle = noseHl;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4, 12, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Natural soft feathered dark-brown eyebrows
+    [-46, 46].forEach((ox, idx) => {
+      ctx.save();
+      ctx.translate(cx + ox, cy - 42);
+      ctx.rotate(idx === 0 ? -0.1 : 0.1);
+      ctx.strokeStyle = 'rgba(56, 39, 32, 0.85)';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-26, 4);
+      ctx.quadraticCurveTo(0, -6, 26, 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Sweet glossy rose-berry lips
+    const lipY = cy + 54;
+    ctx.fillStyle = '#bc606c';
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, lipY);
+    ctx.quadraticCurveTo(cx - 10, lipY - 12, cx, lipY - 5);
+    ctx.quadraticCurveTo(cx + 10, lipY - 12, cx + 28, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 20, cx - 28, lipY);
+    ctx.fill();
+
+    // Gloss highlight on lower lip
+    ctx.fillStyle = 'rgba(255, 228, 232, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(cx, lipY + 6, 13, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gentle smile line
+    ctx.strokeStyle = 'rgba(122, 52, 62, 0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 5, cx + 28, lipY);
+    ctx.stroke();
+  } else {
+    // Anass — Thick full dark eyebrows + groomed short boxed beard & mustache + tapered side fades!
+    let seed = 777;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    // Soft sideburn & cheek fade gradient + short beard base
+    const beardGrad = ctx.createRadialGradient(cx, cy + 88, 18, cx, cy + 66, 135);
+    beardGrad.addColorStop(0, 'rgba(28, 22, 19, 0.78)');
+    beardGrad.addColorStop(0.62, 'rgba(34, 26, 22, 0.45)');
+    beardGrad.addColorStop(1, 'rgba(34, 26, 22, 0)');
+    ctx.fillStyle = beardGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 82, 128, 82, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clear subtle skin patch right below lower lip (soul-patch contour)
+    ctx.fillStyle = 'rgba(223, 182, 155, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fine realistic beard & stubble hair strokes along jaw, chin, and cheeks
+    for (let i = 0; i < 1100; i++) {
+      const angle = (rand() - 0.5) * Math.PI * 1.12;
+      const rad = 52 + rand() * 76;
+      const bx = cx + Math.sin(angle) * rad * 1.15;
+      const by = cy + 36 + Math.cos(angle) * rad * 0.72;
+      if (by < cy + 16) continue;
+      // Leave mouth opening clean
+      if (Math.abs(bx - cx) < 34 && by > cy + 36 && by < cy + 64) continue;
+      ctx.fillStyle = `rgba(22, 17, 15, ${0.28 + rand() * 0.45})`;
+      ctx.fillRect(bx, by, 2.2, 4.2);
+    }
+
+    // Well-defined mustache curving cleanly around corners of mouth
+    ctx.strokeStyle = 'rgba(24, 18, 16, 0.85)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 38, cy + 48);
+    ctx.quadraticCurveTo(cx - 18, cy + 34, cx, cy + 37);
+    ctx.quadraticCurveTo(cx + 18, cy + 34, cx + 38, cy + 48);
+    ctx.stroke();
+
+    // Distinctive thick full dark eyebrows
+    [-46, 46].forEach((ox, idx) => {
+      ctx.save();
+      ctx.translate(cx + ox, cy - 42);
+      ctx.rotate(idx === 0 ? -0.05 : 0.05);
+      ctx.strokeStyle = 'rgba(22, 18, 16, 0.94)';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-29, 3);
+      ctx.quadraticCurveTo(0, -6, 29, 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Natural calm warm lips
+    const lipY = cy + 52;
+    ctx.fillStyle = '#b97b70';
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY - 8, cx + 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 15, cx - 26, lipY);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(115, 68, 60, 0.6)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 3, cx + 26, lipY);
+    ctx.stroke();
+
+    // Subtle tapered buzz fade shadow on sides & back of head
+    const fadeBand = ctx.createLinearGradient(0, h * 0.25, 0, h * 0.62);
+    fadeBand.addColorStop(0, 'rgba(26, 22, 20, 0.72)');
+    fadeBand.addColorStop(0.5, 'rgba(26, 22, 20, 0.25)');
+    fadeBand.addColorStop(1, 'rgba(26, 22, 20, 0)');
+    ctx.fillStyle = fadeBand;
+    // Left, right, and back zones (avoid forehead center around cx)
+    ctx.fillRect(0, h * 0.22, cx - 108, h * 0.42);
+    ctx.fillRect(cx + 108, h * 0.22, w - (cx + 108), h * 0.42);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Generates Mariam's signature black botanical floral-print fabric texture
+ * inspired directly by her photo (rich black base with sage-green leaves,
+ * coral-red blossoms, soft blush & cream organic motifs).
+ */
+export function createMariamFloralTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#19191d';
+  ctx.fillRect(0, 0, size, size);
+
+  let seed = 2026;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // Subtle dark charcoal botanical silhouettes in background
+  for (let i = 0; i < 36; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = 'rgba(72, 76, 84, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 26 + rand() * 24, 12 + rand() * 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Painterly sage & olive-green leaves
+  const greens = ['#7ea84c', '#5f8539', '#9ab868', '#b5c78b'];
+  for (let i = 0; i < 52; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 16 + rand() * 24;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = greens[Math.floor(rand() * greens.length)];
+    ctx.beginPath();
+    ctx.moveTo(-r, 0);
+    ctx.quadraticCurveTo(0, -r * 0.55, r, 0);
+    ctx.quadraticCurveTo(0, r * 0.55, -r, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Coral-red, rose-blush, cream & soft gold floral petals
+  const blooms = ['#d64e3e', '#e37762', '#ebb5b0', '#f0e2c6', '#e8c458'];
+  for (let i = 0; i < 38; i++) {
+    const cx = rand() * size;
+    const cy = rand() * size;
+    const col = blooms[Math.floor(rand() * blooms.length)];
+    const petals = 4 + Math.floor(rand() * 3);
+    const pr = 9 + rand() * 13;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rand() * Math.PI * 2);
+    ctx.fillStyle = col;
+    for (let p = 0; p < petals; p++) {
+      ctx.rotate((Math.PI * 2) / petals);
+      ctx.beginPath();
+      ctx.ellipse(pr * 0.72, 0, pr * 0.7, pr * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#231f20';
+    ctx.beginPath();
+    ctx.arc(0, 0, pr * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.6, 1.6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Generates a high-detail stylized face skin + shading texture tailored to Mariam or Anass
+ * (wraps cleanly on a Three.js SphereGeometry with front face centered at u = 0.25 -> rotated -PI/2!).
+ * Wait: on SphereGeometry, +Z is at u = 0.25. Let's paint the face cleanly centered at u = 0.25!
+ */
+export function createCharacterFaceTexture(who: 'mariam' | 'anass'): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const cx = w * 0.25; // Three.js SphereGeometry local +Z maps to u = 0.25!
+  const cy = h * 0.5;
+
+  // Base radiant skin tone matching reference photos
+  ctx.fillStyle = who === 'mariam' ? '#e7baa0' : '#dfb69b';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle ambient face contour & cheekbone warmth
+  const faceGlow = ctx.createRadialGradient(cx, cy - 12, 10, cx, cy, 180);
+  faceGlow.addColorStop(0, who === 'mariam' ? 'rgba(255,232,216,0.34)' : 'rgba(252,224,204,0.24)');
+  faceGlow.addColorStop(0.7, 'rgba(210,158,128,0.08)');
+  faceGlow.addColorStop(1, 'rgba(155,108,82,0.16)');
+  ctx.fillStyle = faceGlow;
+  ctx.fillRect(0, 0, w, h);
+
+  if (who === 'mariam') {
+    // Soft rosy natural cheeks
+    [-64, 64].forEach((ox) => {
+      const blush = ctx.createRadialGradient(cx + ox, cy + 22, 4, cx + ox, cy + 22, 46);
+      blush.addColorStop(0, 'rgba(222, 122, 132, 0.42)');
+      blush.addColorStop(1, 'rgba(222, 122, 132, 0)');
+      ctx.fillStyle = blush;
+      ctx.beginPath();
+      ctx.arc(cx + ox, cy + 22, 46, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Soft subtle nose-bridge highlight & tip shadow
+    const noseHl = ctx.createLinearGradient(cx, cy - 18, cx, cy + 18);
+    noseHl.addColorStop(0, 'rgba(255,240,228,0.22)');
+    noseHl.addColorStop(1, 'rgba(190,132,108,0.24)');
+    ctx.fillStyle = noseHl;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 4, 12, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Natural soft feathered dark-brown eyebrows
+    [-46, 46].forEach((ox, idx) => {
+      ctx.save();
+      ctx.translate(cx + ox, cy - 42);
+      ctx.rotate(idx === 0 ? -0.1 : 0.1);
+      ctx.strokeStyle = 'rgba(56, 39, 32, 0.85)';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-26, 4);
+      ctx.quadraticCurveTo(0, -6, 26, 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Sweet glossy rose-berry lips
+    const lipY = cy + 54;
+    ctx.fillStyle = '#bc606c';
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, lipY);
+    ctx.quadraticCurveTo(cx - 10, lipY - 12, cx, lipY - 5);
+    ctx.quadraticCurveTo(cx + 10, lipY - 12, cx + 28, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 20, cx - 28, lipY);
+    ctx.fill();
+
+    // Gloss highlight on lower lip
+    ctx.fillStyle = 'rgba(255, 228, 232, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(cx, lipY + 6, 13, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gentle smile line
+    ctx.strokeStyle = 'rgba(122, 52, 62, 0.55)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 5, cx + 28, lipY);
+    ctx.stroke();
+  } else {
+    // Anass — Thick full dark eyebrows + groomed short boxed beard & mustache + tapered side fades!
+    let seed = 777;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    // Soft sideburn & cheek fade gradient + short beard base
+    const beardGrad = ctx.createRadialGradient(cx, cy + 88, 18, cx, cy + 66, 135);
+    beardGrad.addColorStop(0, 'rgba(28, 22, 19, 0.78)');
+    beardGrad.addColorStop(0.62, 'rgba(34, 26, 22, 0.45)');
+    beardGrad.addColorStop(1, 'rgba(34, 26, 22, 0)');
+    ctx.fillStyle = beardGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 82, 128, 82, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clear subtle skin patch right below lower lip (soul-patch contour)
+    ctx.fillStyle = 'rgba(223, 182, 155, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fine realistic beard & stubble hair strokes along jaw, chin, and cheeks
+    for (let i = 0; i < 1100; i++) {
+      const angle = (rand() - 0.5) * Math.PI * 1.12;
+      const rad = 52 + rand() * 76;
+      const bx = cx + Math.sin(angle) * rad * 1.15;
+      const by = cy + 36 + Math.cos(angle) * rad * 0.72;
+      if (by < cy + 16) continue;
+      // Leave mouth opening clean
+      if (Math.abs(bx - cx) < 34 && by > cy + 36 && by < cy + 64) continue;
+      ctx.fillStyle = `rgba(22, 17, 15, ${0.28 + rand() * 0.45})`;
+      ctx.fillRect(bx, by, 2.2, 4.2);
+    }
+
+    // Well-defined mustache curving cleanly around corners of mouth
+    ctx.strokeStyle = 'rgba(24, 18, 16, 0.85)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 38, cy + 48);
+    ctx.quadraticCurveTo(cx - 18, cy + 34, cx, cy + 37);
+    ctx.quadraticCurveTo(cx + 18, cy + 34, cx + 38, cy + 48);
+    ctx.stroke();
+
+    // Distinctive thick full dark eyebrows
+    [-46, 46].forEach((ox, idx) => {
+      ctx.save();
+      ctx.translate(cx + ox, cy - 42);
+      ctx.rotate(idx === 0 ? -0.05 : 0.05);
+      ctx.strokeStyle = 'rgba(22, 18, 16, 0.94)';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-29, 3);
+      ctx.quadraticCurveTo(0, -6, 29, 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Natural calm warm lips
+    const lipY = cy + 52;
+    ctx.fillStyle = '#b97b70';
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY - 8, cx + 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 15, cx - 26, lipY);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(115, 68, 60, 0.6)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, lipY);
+    ctx.quadraticCurveTo(cx, lipY + 3, cx + 26, lipY);
+    ctx.stroke();
+
+    // Subtle tapered buzz fade shadow on sides & back of head
+    const fadeBand = ctx.createLinearGradient(0, h * 0.25, 0, h * 0.62);
+    fadeBand.addColorStop(0, 'rgba(26, 22, 20, 0.72)');
+    fadeBand.addColorStop(0.5, 'rgba(26, 22, 20, 0.25)');
+    fadeBand.addColorStop(1, 'rgba(26, 22, 20, 0)');
+    ctx.fillStyle = fadeBand;
+    // Left, right, and back zones (avoid forehead center around cx)
+    ctx.fillRect(0, h * 0.22, cx - 108, h * 0.42);
+    ctx.fillRect(cx + 108, h * 0.22, w - (cx + 108), h * 0.42);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }

@@ -11,8 +11,10 @@ import {
 import { useMuseum } from '../../state/MuseumContext';
 import { RoomId } from '../../types/museum';
 import {
+  createCharacterFaceTexture,
   createContactShadowTexture,
   createFabricBumpTexture,
+  createMariamFloralTexture,
   createNameTagTexture,
 } from '../../utils/proceduralTextures';
 
@@ -243,7 +245,9 @@ function getLookTargetPos(
 const MariamAvatar: React.FC<{
   shadowTex: THREE.Texture;
   silkBump: THREE.Texture;
-}> = ({ shadowTex, silkBump }) => {
+  floralTex: THREE.Texture;
+  faceTex: THREE.Texture;
+}> = ({ shadowTex, silkBump, floralTex, faceTex }) => {
   const {
     mariamStateRef,
     anassStateRef,
@@ -304,36 +308,52 @@ const MariamAvatar: React.FC<{
     };
   }, [geos]);
 
-  const palette = HIJAB_PALETTES[settings.appearance?.mariamHijab ?? 'rose'] ?? HIJAB_PALETTES.rose;
+  const palette = HIJAB_PALETTES[settings.appearance?.mariamHijab ?? 'signature'] ?? HIJAB_PALETTES.signature;
+
+  // Delicate champagne-gold beads arcing along the front forehead edge of Mariam's hijab
+  const hijabBeads = useMemo(() => {
+    const pts: [number, number, number][] = [];
+    const count = 17;
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1); // 0..1 across forehead arch
+      const ang = -Math.PI * 0.44 + t * Math.PI * 0.88;
+      const bx = Math.sin(ang) * 0.146;
+      const by = Math.cos(ang) * 0.15 - 0.008;
+      const bz = 0.052 + Math.cos(ang) * 0.015;
+      pts.push([bx, by, bz]);
+    }
+    return pts;
+  }, []);
 
   const mats = useMemo(() => {
     return {
       skin: new THREE.MeshPhysicalMaterial({
-        color: '#e9c0a0',
-        roughness: 0.56,
+        color: '#e7baa0',
+        roughness: 0.54,
         clearcoat: 0.08,
         sheen: 0.25,
         sheenColor: new THREE.Color('#f7d5bd'),
       }),
-      blush: new THREE.MeshStandardMaterial({
-        color: '#e09195',
-        roughness: 0.72,
-        transparent: true,
-        opacity: 0.42,
+      faceMat: new THREE.MeshPhysicalMaterial({
+        map: faceTex,
+        roughness: 0.52,
+        clearcoat: 0.08,
+        sheen: 0.22,
+        sheenColor: new THREE.Color('#f7d5bd'),
       }),
-      iris: new THREE.MeshStandardMaterial({ color: '#3b2419', roughness: 0.22 }),
-      pupil: new THREE.MeshStandardMaterial({ color: '#140d0a', roughness: 0.12 }),
+      irisOuter: new THREE.MeshStandardMaterial({ color: '#586448', roughness: 0.2 }), // Hazel-green eyes!
+      irisInner: new THREE.MeshStandardMaterial({ color: '#8f7848', roughness: 0.2 }),
+      pupil: new THREE.MeshStandardMaterial({ color: '#140d0a', roughness: 0.1 }),
       white: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.15 }),
       lash: new THREE.MeshStandardMaterial({ color: '#1c120e', roughness: 0.6 }),
-      lip: new THREE.MeshStandardMaterial({ color: '#bd6b70', roughness: 0.48 }),
       hijab: new THREE.MeshPhysicalMaterial({
         color: palette.hijab,
-        roughness: 0.64,
-        metalness: 0.03,
+        roughness: 0.62,
+        metalness: 0.04,
         bumpMap: silkBump,
         bumpScale: 0.008,
-        sheen: 0.85,
-        sheenRoughness: 0.42,
+        sheen: 0.88,
+        sheenRoughness: 0.4,
         sheenColor: new THREE.Color(palette.hijabSheen),
       }),
       hijabInner: new THREE.MeshPhysicalMaterial({
@@ -342,14 +362,29 @@ const MariamAvatar: React.FC<{
         sheen: 0.5,
         sheenColor: new THREE.Color(palette.hijabSheen),
       }),
+      neckWrapDark: new THREE.MeshPhysicalMaterial({
+        color: '#222124',
+        roughness: 0.78,
+        sheen: 0.4,
+        sheenColor: new THREE.Color('#4a484f'),
+      }),
       coat: new THREE.MeshPhysicalMaterial({
         color: palette.coat,
         roughness: 0.72,
         bumpMap: silkBump,
         bumpScale: 0.006,
-        sheen: 0.65,
+        sheen: 0.62,
         sheenRoughness: 0.5,
-        sheenColor: new THREE.Color(palette.hijabSheen),
+        sheenColor: new THREE.Color(palette.floralPanel ? '#4e4c54' : palette.hijabSheen),
+      }),
+      floralMat: new THREE.MeshPhysicalMaterial({
+        map: floralTex,
+        roughness: 0.68,
+        bumpMap: silkBump,
+        bumpScale: 0.005,
+        sheen: 0.55,
+        sheenRoughness: 0.48,
+        sheenColor: new THREE.Color('#d8c8b8'),
       }),
       dress: new THREE.MeshPhysicalMaterial({
         color: palette.dress,
@@ -358,13 +393,13 @@ const MariamAvatar: React.FC<{
         bumpScale: 0.007,
         sheen: 0.55,
         sheenRoughness: 0.55,
-        sheenColor: new THREE.Color('#fffaf2'),
+        sheenColor: new THREE.Color(palette.floralPanel ? '#48464d' : '#fffaf2'),
       }),
-      gold: new THREE.MeshStandardMaterial({ color: '#e3be76', roughness: 0.22, metalness: 0.9 }),
-      shoe: new THREE.MeshStandardMaterial({ color: '#543e36', roughness: 0.42 }),
-      bag: new THREE.MeshStandardMaterial({ color: '#45312a', roughness: 0.45, metalness: 0.08 }),
+      gold: new THREE.MeshStandardMaterial({ color: '#e6c068', roughness: 0.18, metalness: 0.94 }),
+      shoe: new THREE.MeshStandardMaterial({ color: '#262224', roughness: 0.38 }),
+      bag: new THREE.MeshStandardMaterial({ color: '#1b1a1d', roughness: 0.45, metalness: 0.08 }),
     };
-  }, [palette, silkBump]);
+  }, [palette, silkBump, floralTex, faceTex]);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -523,19 +558,35 @@ const MariamAvatar: React.FC<{
           <cylinderGeometry args={[0.158, 0.248, 0.64, 22, 1, false, Math.PI * 0.2, Math.PI * 1.6]} />
         </mesh>
 
-        {/* Sculpted Tailored Modest Upper Torso */}
-        <mesh position={[0, 0.94, 0]} geometry={geos.torso} material={mats.coat} castShadow />
-        {/* Soft Ivory Dress Front Panel */}
-        <mesh position={[0, 1.12, 0.095]} material={mats.dress}>
-          <boxGeometry args={[0.105, 0.33, 0.07]} />
+        {/* Sculpted Tailored Modest Upper Torso (Black Floral Print when Signature!) */}
+        <mesh
+          position={[0, 0.94, 0]}
+          geometry={geos.torso}
+          material={palette.floralPanel ? mats.floralMat : mats.coat}
+          castShadow
+        />
+        {!palette.floralPanel && (
+          <mesh position={[0, 1.12, 0.095]} material={mats.dress}>
+            <boxGeometry args={[0.105, 0.33, 0.07]} />
+          </mesh>
+        )}
+
+        {/* Signature Chunky Gold Cuban-Link Chain Necklace */}
+        <mesh position={[0, 1.245, 0.055]} rotation={[0.72, 0, 0]} material={mats.gold}>
+          <torusGeometry args={[0.095, 0.01, 10, 26, Math.PI * 1.15]} />
+        </mesh>
+
+        {/* Braided Black Crossbody Bag Strap */}
+        <mesh position={[0.02, 1.07, 0.088]} rotation={[0, 0, 0.62]} material={mats.bag}>
+          <boxGeometry args={[0.028, 0.44, 0.018]} />
         </mesh>
 
         {/* Champagne-Gold Waist Belt & Clasp */}
         <mesh position={[0, 0.96, 0]} scale={[1.05, 1, 0.72]} material={mats.gold}>
-          <torusGeometry args={[0.145, 0.014, 10, 28]} />
+          <torusGeometry args={[0.145, 0.013, 10, 28]} />
         </mesh>
         <mesh position={[0, 0.96, 0.11]} material={mats.gold}>
-          <boxGeometry args={[0.045, 0.032, 0.015]} />
+          <boxGeometry args={[0.042, 0.03, 0.015]} />
         </mesh>
 
         {/* Delicate Crossbody Gallery Clutch Bag on Left Hip */}
@@ -556,7 +607,7 @@ const MariamAvatar: React.FC<{
           <sphereGeometry args={[0.058, 14, 14]} />
         </mesh>
 
-        {/* 2-Joint Left Arm */}
+        {/* 2-Joint Left Arm with Mariam's 3 Stacked Woven Gold Bangles! */}
         <group ref={leftUpperArmRef} position={[-0.205, 1.29, 0]}>
           <mesh position={[0, -0.12, 0]} material={mats.coat} castShadow>
             <capsuleGeometry args={[0.045, 0.16, 8, 12]} />
@@ -565,10 +616,13 @@ const MariamAvatar: React.FC<{
             <mesh position={[0, -0.11, 0]} material={mats.coat} castShadow>
               <capsuleGeometry args={[0.04, 0.15, 8, 12]} />
             </mesh>
-            <mesh position={[0, -0.205, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.gold}>
-              <torusGeometry args={[0.038, 0.007, 8, 16]} />
-            </mesh>
-            <mesh position={[0, -0.235, 0.01]} material={mats.skin}>
+            {/* Three stacked Moroccan gold bracelets */}
+            {[-0.185, -0.2, -0.215].map((by, bi) => (
+              <mesh key={bi} position={[0, by, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.gold}>
+                <torusGeometry args={[0.041, 0.006, 8, 18]} />
+              </mesh>
+            ))}
+            <mesh position={[0, -0.24, 0.01]} material={mats.skin}>
               <sphereGeometry args={[0.039, 12, 12]} />
             </mesh>
           </group>
@@ -589,8 +643,11 @@ const MariamAvatar: React.FC<{
           </group>
         </group>
 
-        {/* Sculpted Layered Silk Hijab Shoulder Mantle */}
-        <mesh position={[0, 1.19, 0]} geometry={geos.shawl} material={mats.hijab} castShadow />
+        {/* Sculpted Layered Silk Hijab Shoulder Mantle + Snug Neck Wrap */}
+        <mesh position={[0, 1.19, 0]} geometry={geos.shawl} material={palette.floralPanel ? mats.neckWrapDark : mats.hijab} castShadow />
+        <mesh position={[0, 1.32, 0.01]} material={mats.hijabInner} castShadow>
+          <cylinderGeometry args={[0.092, 0.122, 0.16, 20]} />
+        </mesh>
 
         {/* 2-Segment Articulated Flowing Silk Scarf Tail */}
         <group ref={scarfUpperRef} position={[-0.085, 1.32, -0.115]} rotation={[0.14, 0.18, 0.1]}>
@@ -604,7 +661,7 @@ const MariamAvatar: React.FC<{
           </group>
         </group>
 
-        {/* ================= HEAD & SCULPTED SILK HIJAB ================= */}
+        {/* ================= HEAD & MARIAM'S BEADED TAUPE SILK HIJAB ================= */}
         <group ref={headRef} position={[0, 1.5, 0]}>
           {/* Outer Sculpted Silk Hijab Hood */}
           <mesh position={[0, 0.014, -0.028]} scale={[1.05, 1.07, 1.1]} material={mats.hijab} castShadow>
@@ -618,65 +675,61 @@ const MariamAvatar: React.FC<{
           <mesh position={[0, -0.005, 0.025]} rotation={[0.08, 0, 0]} scale={[1.02, 1.06, 0.88]} material={mats.hijab}>
             <torusGeometry args={[0.142, 0.03, 12, 28]} />
           </mesh>
+          {/* Sparkling Gold-Beaded Trim along Front Forehead Edge (from mariam.jpg!) */}
+          {palette.beadedTrim && (
+            <group>
+              {hijabBeads.map(([bx, by, bz], bi) => (
+                <mesh key={bi} position={[bx, by, bz]} material={mats.gold}>
+                  <sphereGeometry args={[0.0062, 8, 8]} />
+                </mesh>
+              ))}
+            </group>
+          )}
           {/* Inner Satin Underscarf Hairline Band */}
           <mesh position={[0, 0.028, 0.015]} rotation={[0.1, 0, 0]} material={mats.hijabInner}>
             <sphereGeometry args={[0.154, 22, 20]} />
           </mesh>
 
-          {/* Expressive Warm Face */}
-          <mesh position={[0, -0.002, 0.036]} scale={[0.92, 1.01, 0.94]} material={mats.skin} castShadow>
-            <sphereGeometry args={[0.138, 28, 24]} />
+          {/* Expressive Warm Portrait-Textured Face */}
+          <mesh position={[0, -0.002, 0.036]} scale={[0.92, 1.01, 0.94]} material={mats.faceMat} castShadow>
+            <sphereGeometry args={[0.138, 32, 28]} />
           </mesh>
 
           {/* Delicate Sculpted Nose */}
-          <mesh position={[0, -0.012, 0.166]} rotation={[0.2, 0, 0]} material={mats.skin}>
-            <coneGeometry args={[0.014, 0.032, 10]} />
+          <mesh position={[0, -0.012, 0.164]} rotation={[0.2, 0, 0]} material={mats.skin}>
+            <coneGeometry args={[0.013, 0.03, 10]} />
           </mesh>
 
-          {/* Expressive Eyes with Blinking, Irises, Specular Catchlights & Eyelashes */}
-          {([-0.046, 0.046] as const).map((ex, i) => (
-            <group key={i} position={[ex, 0.015, 0.15]}>
+          {/* Expressive Hazel-Green Eyes with Blinking, Catchlights & Natural Lashes */}
+          {([-0.045, 0.045] as const).map((ex, i) => (
+            <group key={i} position={[ex, 0.014, 0.149]}>
               <group ref={i === 0 ? leftEyeRef : rightEyeRef}>
-                {/* Sclera */}
-                <mesh scale={[1.15, 0.95, 0.65]} material={mats.white}>
+                <mesh scale={[1.18, 0.92, 0.65]} material={mats.white}>
                   <sphereGeometry args={[0.02, 14, 12]} />
                 </mesh>
-                {/* Warm Dark Brown Iris */}
-                <mesh position={[0, 0, 0.009]} material={mats.iris}>
-                  <sphereGeometry args={[0.014, 14, 12]} />
+                {/* Hazel-Green Outer Iris */}
+                <mesh position={[0, 0, 0.009]} material={mats.irisOuter}>
+                  <sphereGeometry args={[0.0145, 14, 12]} />
+                </mesh>
+                {/* Warm Golden-Hazel Inner Ring */}
+                <mesh position={[0, 0, 0.014]} material={mats.irisInner}>
+                  <sphereGeometry args={[0.0105, 12, 10]} />
                 </mesh>
                 {/* Pupil */}
-                <mesh position={[0, 0, 0.017]} material={mats.pupil}>
-                  <sphereGeometry args={[0.0075, 10, 10]} />
+                <mesh position={[0, 0, 0.0175]} material={mats.pupil}>
+                  <sphereGeometry args={[0.0068, 10, 10]} />
                 </mesh>
-                {/* Crisp Double Catchlight */}
-                <mesh position={[0.0045, 0.0045, 0.022]} material={mats.white}>
+                {/* Double Specular Catchlight */}
+                <mesh position={[0.0048, 0.0045, 0.022]} material={mats.white}>
                   <sphereGeometry args={[0.0038, 8, 8]} />
                 </mesh>
-                {/* Curved Upper Eyelash Rim */}
+                {/* Delicate Curved Upper Eyelash Rim */}
                 <mesh position={[0, 0.013, 0.006]} rotation={[0, 0, i === 0 ? 0.14 : -0.14]} material={mats.lash}>
-                  <boxGeometry args={[0.038, 0.0055, 0.008]} />
+                  <boxGeometry args={[0.039, 0.0055, 0.008]} />
                 </mesh>
               </group>
-              {/* Graceful Arched Eyebrow */}
-              <mesh position={[0, 0.034, -0.002]} rotation={[0, 0, i === 0 ? 0.14 : -0.14]} material={mats.lash}>
-                <boxGeometry args={[0.034, 0.005, 0.006]} />
-              </mesh>
             </group>
           ))}
-
-          {/* Soft Warm Blush Cheeks */}
-          <mesh position={[-0.072, -0.022, 0.135]} material={mats.blush}>
-            <sphereGeometry args={[0.022, 10, 10]} />
-          </mesh>
-          <mesh position={[0.072, -0.022, 0.135]} material={mats.blush}>
-            <sphereGeometry args={[0.022, 10, 10]} />
-          </mesh>
-
-          {/* Gentle Warm Smile */}
-          <mesh position={[0, -0.048, 0.152]} rotation={[0, 0, Math.PI]} material={mats.lip}>
-            <torusGeometry args={[0.021, 0.0048, 8, 16, Math.PI]} />
-          </mesh>
 
           {/* Delicate Champagne-Gold Hijab Pin */}
           <mesh position={[0.078, -0.115, 0.122]} material={mats.gold}>
@@ -731,7 +784,8 @@ function getDoorwayGoal(
 const AnassGuideAvatar: React.FC<{
   shadowTex: THREE.Texture;
   woolBump: THREE.Texture;
-}> = ({ shadowTex, woolBump }) => {
+  faceTex: THREE.Texture;
+}> = ({ shadowTex, woolBump, faceTex }) => {
   const {
     mariamStateRef,
     anassStateRef,
@@ -784,34 +838,60 @@ const AnassGuideAvatar: React.FC<{
   const torsoGeo = useMemo(() => createTailoredTorsoGeometry(true), []);
   useEffect(() => () => torsoGeo.dispose(), [torsoGeo]);
 
-  const suit = ANASS_SUIT_PALETTES[settings.appearance?.anassSuit ?? 'espresso'] ?? ANASS_SUIT_PALETTES.espresso;
+  const suit = ANASS_SUIT_PALETTES[settings.appearance?.anassSuit ?? 'signature'] ?? ANASS_SUIT_PALETTES.signature;
+
+  // Sculpted tight dark curly hair clusters for Anass's signature curly top + tapered side fade (from anass.jpg!)
+  const anassCurls = useMemo(() => {
+    const curls: [number, number, number, number][] = [];
+    let seed = 91;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    // Dense organic crown of tight curls on top & slightly back, cleanly faded along lower sides
+    for (let i = 0; i < 40; i++) {
+      const u = rand();
+      const v = rand();
+      const theta = u * Math.PI * 2;
+      const phi = v * 0.92; // Top cap only -> clean faded sides!
+      const r = 0.138 + rand() * 0.018;
+      const x = Math.sin(phi) * Math.cos(theta) * r * 0.94;
+      const y = Math.cos(phi) * r * 1.06 + 0.022;
+      const z = Math.sin(phi) * Math.sin(theta) * r * 0.98 - 0.01;
+      if (z > 0.115 && y < 0.095) continue; // Keep forehead hairline clean
+      const rad = 0.024 + rand() * 0.014;
+      curls.push([x, y, z, rad]);
+    }
+    return curls;
+  }, []);
 
   const mats = useMemo(() => {
     return {
       skin: new THREE.MeshPhysicalMaterial({
-        color: '#ddb18f',
+        color: '#dfb69b',
         roughness: 0.58,
         clearcoat: 0.06,
         sheen: 0.2,
         sheenColor: new THREE.Color('#f2cfb4'),
       }),
-      hair: new THREE.MeshStandardMaterial({ color: '#1b1512', roughness: 0.78 }),
-      beard: new THREE.MeshStandardMaterial({
-        color: '#2b201b',
-        roughness: 0.85,
-        transparent: true,
-        opacity: 0.34,
+      faceMat: new THREE.MeshPhysicalMaterial({
+        map: faceTex,
+        roughness: 0.56,
+        clearcoat: 0.05,
+        sheen: 0.18,
+        sheenColor: new THREE.Color('#f2cfb4'),
       }),
-      iris: new THREE.MeshStandardMaterial({ color: '#332016', roughness: 0.22 }),
-      pupil: new THREE.MeshStandardMaterial({ color: '#120b09', roughness: 0.12 }),
+      hair: new THREE.MeshStandardMaterial({ color: '#151211', roughness: 0.88 }),
+      iris: new THREE.MeshStandardMaterial({ color: '#392316', roughness: 0.2 }),
+      pupil: new THREE.MeshStandardMaterial({ color: '#120b09', roughness: 0.1 }),
       white: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.15 }),
       blazer: new THREE.MeshPhysicalMaterial({
         color: suit.blazer,
-        roughness: 0.74,
+        roughness: suit.isPolo ? 0.82 : 0.74,
         bumpMap: woolBump,
-        bumpScale: 0.008,
-        sheen: 0.52,
-        sheenRoughness: 0.6,
+        bumpScale: 0.007,
+        sheen: 0.48,
+        sheenRoughness: 0.62,
         sheenColor: new THREE.Color(suit.blazerSheen),
       }),
       shirt: new THREE.MeshPhysicalMaterial({
@@ -826,11 +906,12 @@ const AnassGuideAvatar: React.FC<{
         bumpMap: woolBump,
         bumpScale: 0.006,
       }),
-      shoe: new THREE.MeshStandardMaterial({ color: '#281c14', roughness: 0.34, metalness: 0.08 }),
+      shoe: new THREE.MeshStandardMaterial({ color: '#201c1a', roughness: 0.36, metalness: 0.08 }),
       gold: new THREE.MeshStandardMaterial({ color: suit.accent, roughness: 0.24, metalness: 0.88 }),
-      watchBand: new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.45 }),
+      silver: new THREE.MeshStandardMaterial({ color: '#a8aeb8', roughness: 0.32, metalness: 0.72 }),
+      watchBand: new THREE.MeshStandardMaterial({ color: '#221d1a', roughness: 0.45 }),
     };
-  }, [suit, woolBump]);
+  }, [suit, woolBump, faceTex]);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -1101,28 +1182,63 @@ const AnassGuideAvatar: React.FC<{
 
       {/* Upper Body Group */}
       <group ref={torsoTwistRef}>
-        {/* Sculpted Tailored Museum Guide Blazer */}
+        {/* Sculpted Torso (Signature Collared Black Polo OR Tailored Museum Guide Blazer) */}
         <mesh position={[0, 0.9, 0]} geometry={torsoGeo} material={mats.blazer} castShadow receiveShadow />
 
-        {/* Crisp Ivory Shirt V-Front & Collar */}
-        <mesh position={[0, 1.24, 0.11]} material={mats.shirt}>
-          <boxGeometry args={[0.125, 0.34, 0.05]} />
-        </mesh>
-        {/* Sculpted V-Lapels */}
-        <mesh position={[-0.075, 1.27, 0.125]} rotation={[0, 0.1, -0.22]} material={mats.blazer}>
-          <boxGeometry args={[0.048, 0.28, 0.024]} />
-        </mesh>
-        <mesh position={[0.075, 1.27, 0.125]} rotation={[0, -0.1, 0.22]} material={mats.blazer}>
-          <boxGeometry args={[0.048, 0.28, 0.024]} />
-        </mesh>
-
-        {/* Silk Pocket Square & Gold Museum Guide Badge */}
-        <mesh position={[0.11, 1.28, 0.132]} rotation={[0, 0, -0.15]} material={mats.shirt}>
-          <boxGeometry args={[0.045, 0.022, 0.01]} />
-        </mesh>
-        <mesh position={[0.11, 1.22, 0.135]} material={mats.gold}>
-          <boxGeometry args={[0.052, 0.026, 0.012]} />
-        </mesh>
+        {suit.isPolo ? (
+          /* Anass's Signature Black 3-Button Collared Polo (from anass.jpg!) */
+          <group>
+            {/* Structured Folded Polo Collar */}
+            <mesh position={[0, 1.425, 0.005]} rotation={[0.12, 0, 0]} material={mats.blazer}>
+              <torusGeometry args={[0.086, 0.022, 10, 24]} />
+            </mesh>
+            {/* Front Button Placket with 3 Silver-Rimmed Buttons */}
+            <mesh position={[0, 1.32, 0.126]} material={mats.blazer}>
+              <boxGeometry args={[0.044, 0.17, 0.014]} />
+            </mesh>
+            {[1.375, 1.325, 1.275].map((by, bi) => (
+              <group key={bi} position={[0, by, 0.136]}>
+                <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.silver}>
+                  <cylinderGeometry args={[0.01, 0.01, 0.006, 12]} />
+                </mesh>
+                <mesh position={[0, 0, 0.002]} rotation={[Math.PI / 2, 0, 0]} material={mats.blazer}>
+                  <cylinderGeometry args={[0.0065, 0.0065, 0.006, 12]} />
+                </mesh>
+              </group>
+            ))}
+            {/* Subtle 3-Bar Geometric Silver-Grey Chest Emblem */}
+            <group position={[0.095, 1.28, 0.132]}>
+              <mesh position={[-0.016, -0.006, 0]} rotation={[0, 0, 0.35]} material={mats.silver}>
+                <boxGeometry args={[0.007, 0.014, 0.004]} />
+              </mesh>
+              <mesh position={[0, -0.002, 0]} rotation={[0, 0, 0.35]} material={mats.silver}>
+                <boxGeometry args={[0.007, 0.022, 0.004]} />
+              </mesh>
+              <mesh position={[0.016, 0.003, 0]} rotation={[0, 0, 0.35]} material={mats.silver}>
+                <boxGeometry args={[0.007, 0.03, 0.004]} />
+              </mesh>
+            </group>
+          </group>
+        ) : (
+          /* Tailored Museum Guide Blazer Details */
+          <group>
+            <mesh position={[0, 1.24, 0.11]} material={mats.shirt}>
+              <boxGeometry args={[0.125, 0.34, 0.05]} />
+            </mesh>
+            <mesh position={[-0.075, 1.27, 0.125]} rotation={[0, 0.1, -0.22]} material={mats.blazer}>
+              <boxGeometry args={[0.048, 0.28, 0.024]} />
+            </mesh>
+            <mesh position={[0.075, 1.27, 0.125]} rotation={[0, -0.1, 0.22]} material={mats.blazer}>
+              <boxGeometry args={[0.048, 0.28, 0.024]} />
+            </mesh>
+            <mesh position={[0.11, 1.28, 0.132]} rotation={[0, 0, -0.15]} material={mats.shirt}>
+              <boxGeometry args={[0.045, 0.022, 0.01]} />
+            </mesh>
+            <mesh position={[0.11, 1.22, 0.135]} material={mats.gold}>
+              <boxGeometry args={[0.052, 0.026, 0.012]} />
+            </mesh>
+          </group>
+        )}
 
         {/* Rounded Shoulder Caps */}
         <mesh position={[-0.225, 1.37, 0]} material={mats.blazer} castShadow>
@@ -1180,10 +1296,11 @@ const AnassGuideAvatar: React.FC<{
           <cylinderGeometry args={[0.06, 0.072, 0.13, 14]} />
         </mesh>
 
-        {/* ================= HEAD & STYLED HAIR ================= */}
+        {/* ================= HEAD & ANASS'S SHORT CURLY FADE + BEARD ================= */}
         <group ref={headRef} position={[0, 1.63, 0]}>
-          <mesh scale={[0.94, 1.04, 0.96]} material={mats.skin} castShadow>
-            <sphereGeometry args={[0.148, 28, 24]} />
+          {/* Portrait-Textured Head (includes groomed beard, mustache, thick brows & faded sides) */}
+          <mesh scale={[0.94, 1.04, 0.96]} material={mats.faceMat} castShadow>
+            <sphereGeometry args={[0.148, 32, 28]} />
           </mesh>
 
           {/* Ears */}
@@ -1195,54 +1312,39 @@ const AnassGuideAvatar: React.FC<{
           </mesh>
 
           {/* Subtle Sculpted Nose */}
-          <mesh position={[0, -0.01, 0.146]} rotation={[0.18, 0, 0]} material={mats.skin}>
+          <mesh position={[0, -0.01, 0.145]} rotation={[0.18, 0, 0]} material={mats.skin}>
             <coneGeometry args={[0.015, 0.036, 10]} />
           </mesh>
 
-          {/* Layered Styled Dark Hair */}
-          <mesh position={[0, 0.046, -0.024]} scale={[1.04, 1.0, 1.04]} material={mats.hair} castShadow>
-            <sphereGeometry args={[0.154, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+          {/* Subtle Base Dark Crown Cap + Sculpted Short Tight Curly Hair Top (Tapered Fade Sides!) */}
+          <mesh position={[0, 0.048, -0.012]} scale={[0.95, 0.96, 0.98]} material={mats.hair} castShadow>
+            <sphereGeometry args={[0.146, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.48]} />
           </mesh>
-          <mesh position={[0.015, 0.128, 0.052]} rotation={[-0.26, 0, -0.18]} material={mats.hair} castShadow>
-            <capsuleGeometry args={[0.056, 0.115, 8, 14]} />
-          </mesh>
-          <mesh position={[-0.045, 0.112, 0.045]} rotation={[-0.2, 0, 0.25]} material={mats.hair} castShadow>
-            <capsuleGeometry args={[0.042, 0.08, 8, 12]} />
-          </mesh>
+          {anassCurls.map(([cx, cy, cz, cr], ci) => (
+            <mesh key={ci} position={[cx, cy, cz]} material={mats.hair} castShadow>
+              <dodecahedronGeometry args={[cr, 0]} />
+            </mesh>
+          ))}
 
-          {/* Tasteful Groomed Beard Contour */}
-          <mesh position={[0, -0.054, 0.026]} scale={[0.96, 0.72, 0.96]} material={mats.beard}>
-            <sphereGeometry args={[0.136, 20, 14, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.45]} />
-          </mesh>
-
-          {/* Expressive Blinking Eyes & Eyebrows */}
-          {([-0.048, 0.048] as const).map((ex, i) => (
-            <group key={i} position={[ex, 0.015, 0.134]}>
+          {/* Expressive Blinking Espresso-Brown Eyes */}
+          {([-0.047, 0.047] as const).map((ex, i) => (
+            <group key={i} position={[ex, 0.013, 0.133]}>
               <group ref={i === 0 ? leftEyeRef : rightEyeRef}>
-                <mesh scale={[1.12, 0.92, 0.65]} material={mats.white}>
-                  <sphereGeometry args={[0.019, 14, 12]} />
+                <mesh scale={[1.15, 0.88, 0.65]} material={mats.white}>
+                  <sphereGeometry args={[0.0185, 14, 12]} />
                 </mesh>
                 <mesh position={[0, 0, 0.0085]} material={mats.iris}>
                   <sphereGeometry args={[0.013, 14, 12]} />
                 </mesh>
                 <mesh position={[0, 0, 0.016]} material={mats.pupil}>
-                  <sphereGeometry args={[0.007, 10, 10]} />
+                  <sphereGeometry args={[0.0068, 10, 10]} />
                 </mesh>
                 <mesh position={[0.004, 0.004, 0.02]} material={mats.white}>
                   <sphereGeometry args={[0.0034, 8, 8]} />
                 </mesh>
               </group>
-              <mesh position={[0, 0.032, -0.004]} material={mats.hair}>
-                <boxGeometry args={[0.038, 0.008, 0.007]} />
-              </mesh>
             </group>
           ))}
-
-          {/* Friendly Warm Smile */}
-          <mesh position={[0, -0.046, 0.137]} rotation={[0, 0, Math.PI]}>
-            <torusGeometry args={[0.024, 0.005, 8, 16, Math.PI]} />
-            <meshStandardMaterial color="#8f554a" roughness={0.55} />
-          </mesh>
         </group>
       </group>
     </group>
@@ -1313,6 +1415,9 @@ export const Characters: React.FC = () => {
       shadowTex: createContactShadowTexture(),
       silkBump: createFabricBumpTexture('silk'),
       woolBump: createFabricBumpTexture('wool'),
+      floralTex: createMariamFloralTexture(),
+      mariamFaceTex: createCharacterFaceTexture('mariam'),
+      anassFaceTex: createCharacterFaceTexture('anass'),
     };
   }, []);
 
@@ -1321,13 +1426,25 @@ export const Characters: React.FC = () => {
       shared.shadowTex.dispose();
       shared.silkBump.dispose();
       shared.woolBump.dispose();
+      shared.floralTex.dispose();
+      shared.mariamFaceTex.dispose();
+      shared.anassFaceTex.dispose();
     };
   }, [shared]);
 
   return (
     <group>
-      <MariamAvatar shadowTex={shared.shadowTex} silkBump={shared.silkBump} />
-      <AnassGuideAvatar shadowTex={shared.shadowTex} woolBump={shared.woolBump} />
+      <MariamAvatar
+        shadowTex={shared.shadowTex}
+        silkBump={shared.silkBump}
+        floralTex={shared.floralTex}
+        faceTex={shared.mariamFaceTex}
+      />
+      <AnassGuideAvatar
+        shadowTex={shared.shadowTex}
+        woolBump={shared.woolBump}
+        faceTex={shared.anassFaceTex}
+      />
     </group>
   );
 };

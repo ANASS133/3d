@@ -4,15 +4,16 @@ export type LightingMood = 'golden' | 'candlelight' | 'daylight';
 
 export type CameraMode = 'third' | 'first';
 
-export type HijabStyleId = 'rose' | 'champagne' | 'emerald' | 'sage' | 'navy' | 'burgundy';
+export type HijabStyleId = 'signature' | 'rose' | 'champagne' | 'emerald' | 'sage' | 'navy' | 'burgundy';
 
-export type AnassSuitId = 'espresso' | 'navy' | 'charcoal' | 'camel';
+export type AnassSuitId = 'signature' | 'espresso' | 'navy' | 'charcoal' | 'camel';
 
 export interface CharacterAppearance {
   mariamHijab: HijabStyleId;
   anassSuit: AnassSuitId;
   mariamGlbName?: string;
   anassGlbName?: string;
+  likenessVersion?: number;
 }
 
 export type ArtPalette =

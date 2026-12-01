@@ -347,14 +347,24 @@ export const CuratorModal: React.FC = () => {
             <div className="max-w-3xl mx-auto space-y-6">
               {/* Mariam Hijab & Dress Wardrobe */}
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#d8b26e]/70 shrink-0 bg-[#231a15]">
+                    <img
+                      src="/persons/mariam.jpg"
+                      alt="Mariam"
+                      className="w-full h-full object-cover object-top"
+                      onError={(e) => {
+                        (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  </div>
                   <div>
                     <h3 className="font-serif-display text-2xl font-semibold text-[#fbf3e6] flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-[#e79aa6]" />
                       Mariam’s Hijab &amp; Gallery Wardrobe
                     </h3>
                     <p className="text-xs text-[#baa894]">
-                      Changes Mariam’s silk hijab, satin undercap, and tailored coat live in 3D.
+                      Starts with Mariam’s signature beaded taupe hijab &amp; black floral outfit — switch styles live in 3D.
                     </p>
                   </div>
                 </div>
@@ -362,7 +372,7 @@ export const CuratorModal: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {(Object.keys(HIJAB_PALETTES) as HijabStyleId[]).map((id) => {
                     const p = HIJAB_PALETTES[id];
-                    const selected = (settings.appearance?.mariamHijab ?? 'rose') === id;
+                    const selected = (settings.appearance?.mariamHijab ?? 'signature') === id;
                     return (
                       <button
                         key={id}
@@ -395,20 +405,32 @@ export const CuratorModal: React.FC = () => {
 
               {/* Anass Museum Guide Suit Wardrobe */}
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
-                <div>
-                  <h3 className="font-serif-display text-2xl font-semibold text-[#fbf3e6] flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#d8b26e]" />
-                    Anass’s Museum Guide Jacket
-                  </h3>
-                  <p className="text-xs text-[#baa894]">
-                    Pick Anass’s tailored wool blazer &amp; trouser palette.
-                  </p>
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#d8b26e]/70 shrink-0 bg-[#231a15]">
+                    <img
+                      src="/persons/anass.jpg"
+                      alt="Anass"
+                      className="w-full h-full object-cover object-[78%_48%]"
+                      onError={(e) => {
+                        (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-serif-display text-2xl font-semibold text-[#fbf3e6] flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#d8b26e]" />
+                      Anass’s Outfit &amp; Guide Blazers
+                    </h3>
+                    <p className="text-xs text-[#baa894]">
+                      Starts with Anass’s signature black 3-button polo — or switch to tailored museum guide blazers.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {(Object.keys(ANASS_SUIT_PALETTES) as AnassSuitId[]).map((id) => {
                     const p = ANASS_SUIT_PALETTES[id];
-                    const selected = (settings.appearance?.anassSuit ?? 'espresso') === id;
+                    const selected = (settings.appearance?.anassSuit ?? 'signature') === id;
                     return (
                       <button
                         key={id}

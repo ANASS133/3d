@@ -238,8 +238,15 @@ export const HUD: React.FC = () => {
         {/* Anass Guide Commentary Banner */}
         {!activeModal && guideMessage && (
           <div className="pointer-events-auto max-w-xl w-full rounded-2xl border border-[#d8b26e]/35 bg-[#14100d]/88 backdrop-blur-md px-4 py-3 shadow-[0_14px_40px_rgba(0,0,0,0.65)] flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#d8b26e] to-[#a97d3b] text-xs font-bold text-[#1a130d] shadow">
-              A
+            <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-[#d8b26e]/80 bg-gradient-to-br from-[#d8b26e] to-[#a97d3b] flex items-center justify-center text-xs font-bold text-[#1a130d] shadow">
+              <img
+                src="/persons/anass.jpg"
+                alt="Anass"
+                className="w-full h-full object-cover object-[75%_45%]"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).style.display = 'none';
+                }}
+              />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">

@@ -201,13 +201,24 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ]);
       if (!mounted) return;
       if (loadedSettings) {
+        const savedApp = loadedSettings.appearance;
+        const upgradedAppearance =
+          !savedApp || (savedApp.likenessVersion ?? 0) < 2
+            ? {
+                ...DEFAULT_SETTINGS.appearance,
+                mariamGlbName: savedApp?.mariamGlbName,
+                anassGlbName: savedApp?.anassGlbName,
+                likenessVersion: 2,
+              }
+            : {
+                ...DEFAULT_SETTINGS.appearance,
+                ...savedApp,
+              };
+
         setSettings({
           ...DEFAULT_SETTINGS,
           ...loadedSettings,
-          appearance: {
-            ...DEFAULT_SETTINGS.appearance,
-            ...(loadedSettings.appearance ?? {}),
-          },
+          appearance: upgradedAppearance,
         });
       }
       if (loadedPatches && Object.keys(loadedPatches).length > 0) {
