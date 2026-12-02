@@ -13,13 +13,13 @@ export const WelcomeScreen: React.FC = () => {
         {/* Subtle top champagne glow */}
         <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-44 rounded-full bg-[#e3b973]/15 blur-3xl" />
 
-        {/* Overlapping Mariam & Anass Portrait Medallions */}
+        {/* Overlapping Mariam & Anass Pixar Portrait Medallions */}
         <div className="flex items-center justify-center -space-x-3 mb-4">
           <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#e3bc76] shadow-[0_8px_24px_rgba(0,0,0,0.6)] bg-[#231a15]">
             <img
-              src="/persons/mariam.jpg"
-              alt="Mariam"
-              className="w-full h-full object-cover object-top"
+              src="/persons/anass-pixar.jpg"
+              alt="Anass"
+              className="w-full h-full object-cover"
               onError={(e) => {
                 (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
               }}
@@ -27,9 +27,9 @@ export const WelcomeScreen: React.FC = () => {
           </div>
           <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#e3bc76] shadow-[0_8px_24px_rgba(0,0,0,0.6)] bg-[#231a15]">
             <img
-              src="/persons/anass.jpg"
-              alt="Anass"
-              className="w-full h-full object-cover object-[78%_48%]"
+              src="/persons/mariam-pixar.jpg"
+              alt="Mariam"
+              className="w-full h-full object-cover"
               onError={(e) => {
                 (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
               }}

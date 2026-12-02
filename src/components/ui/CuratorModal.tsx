@@ -350,9 +350,9 @@ export const CuratorModal: React.FC = () => {
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#d8b26e]/70 shrink-0 bg-[#231a15]">
                     <img
-                      src="/persons/mariam.jpg"
+                      src="/persons/mariam-pixar.jpg"
                       alt="Mariam"
-                      className="w-full h-full object-cover object-top"
+                      className="w-full h-full object-cover"
                       onError={(e) => {
                         (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
                       }}
@@ -408,9 +408,9 @@ export const CuratorModal: React.FC = () => {
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-[#d8b26e]/70 shrink-0 bg-[#231a15]">
                     <img
-                      src="/persons/anass.jpg"
+                      src="/persons/anass-pixar.jpg"
                       alt="Anass"
-                      className="w-full h-full object-cover object-[78%_48%]"
+                      className="w-full h-full object-cover"
                       onError={(e) => {
                         (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
                       }}

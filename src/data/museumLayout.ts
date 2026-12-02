@@ -25,14 +25,14 @@ export const HIJAB_PALETTES: Record<
   }
 > = {
   signature: {
-    name: 'Mariam’s Signature (Taupe & Floral)',
-    hijab: '#a78e74',
-    hijabSheen: '#dfd0bc',
-    inner: '#6e5946',
-    coat: '#1d1c1f',
-    dress: '#1b1a1d',
+    name: 'Mariam’s Signature (Mocha Taupe & Floral)',
+    hijab: '#86705d',
+    hijabSheen: '#bfa995',
+    inner: '#4b3a2e',
+    coat: '#1a1a1d',
+    dress: '#17171a',
     floralPanel: true,
-    beadedTrim: true,
+    beadedTrim: false,
   },
   rose: {
     name: 'Dusty Rose Silk',

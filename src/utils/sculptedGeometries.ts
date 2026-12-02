@@ -5,15 +5,15 @@ function gaussian(distSq: number, sigmaSq: number): number {
 }
 
 /**
- * Generates an anatomically sculpted stylized Pixar-like 3D head mesh
+ * Generates a Pixar animated-feature stylized 3D head mesh
  * preserving Three.js SphereGeometry UVs (front +Z cleanly at u = 0.25)
- * with cheekbones, jaw/chin taper, recessed eye sockets, brow contour,
- * seamless integrated nose bridge/tip, and gentle lip curvature.
+ * with generous expressive Pixar proportions, soft rounded cheeks,
+ * recessed sockets for big glossy eyes, integrated Pixar nose, and gentle jawline.
  */
 export function createSculptedHeadGeometry(variant: 'mariam' | 'anass'): THREE.BufferGeometry {
   const isFemale = variant === 'mariam';
-  const radius = isFemale ? 0.14 : 0.146;
-  const geom = new THREE.SphereGeometry(radius, 48, 36);
+  const radius = isFemale ? 0.168 : 0.174;
+  const geom = new THREE.SphereGeometry(radius, 52, 40);
   const pos = geom.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
@@ -21,67 +21,64 @@ export function createSculptedHeadGeometry(variant: 'mariam' | 'anass'): THREE.B
     let y = pos.getY(i);
     let z = pos.getZ(i);
 
-    // Base oval proportions
-    x *= isFemale ? 0.91 : 0.94;
-    y *= isFemale ? 1.04 : 1.06;
-    z *= isFemale ? 0.95 : 0.97;
+    // Classic Pixar oval charm
+    x *= isFemale ? 0.92 : 0.94;
+    y *= isFemale ? 1.03 : 1.07;
+    z *= isFemale ? 0.96 : 0.96;
 
-    // Normalized height ny ∈ [-1, 1]
     const ny = y / (radius * 1.05);
 
-    // 1. Jawline & chin sculpt (soft heart-oval for Mariam, slightly structured jaw for Anass)
+    // 1. Soft Pixar heart/oval chin for Mariam, friendly structured jaw for Anass
     if (ny < 0) {
-      const lower = -ny; // 0 at equator -> 1 at chin
-      const frontMask = z > 0 ? 1 : 0.55;
-      const taper = isFemale ? 0.26 * Math.pow(lower, 1.35) : 0.16 * Math.pow(lower, 1.45);
+      const lower = -ny;
+      const frontMask = z > 0 ? 1 : 0.52;
+      const taper = isFemale ? 0.31 * Math.pow(lower, 1.32) : 0.18 * Math.pow(lower, 1.42);
       x *= 1 - taper * frontMask;
 
-      // Gentle forward chin projection
-      if (z > 0.04 && lower > 0.45) {
-        const chinG = gaussian(x * x + (y + 0.115) ** 2, 0.0014);
-        z += chinG * (isFemale ? 0.012 : 0.019);
-        y -= chinG * (isFemale ? 0.008 : 0.011);
+      if (z > 0.04 && lower > 0.42) {
+        const chinG = gaussian(x * x + (y + 0.138) ** 2, 0.002);
+        z += chinG * (isFemale ? 0.014 : 0.022);
+        y -= chinG * (isFemale ? 0.008 : 0.012);
       }
 
-      // Subtle masculine jaw angle for Anass
-      if (!isFemale && lower > 0.2 && lower < 0.75 && Math.abs(x) > 0.065) {
-        const jawG = gaussian((Math.abs(x) - 0.095) ** 2 + (y + 0.068) ** 2, 0.0012);
-        x += Math.sign(x) * jawG * 0.011;
+      if (!isFemale && lower > 0.22 && lower < 0.74 && Math.abs(x) > 0.075) {
+        const jawG = gaussian((Math.abs(x) - 0.112) ** 2 + (y + 0.082) ** 2, 0.0018);
+        x += Math.sign(x) * jawG * 0.012;
       }
     }
 
-    // Front-face anatomical details (only on front hemisphere z > 0.03)
-    if (z > 0.03) {
-      // 2. Soft eye-socket recesses so 3D eyes nest naturally under brow/cheeks
-      const leftEyeDistSq = (x + 0.045) ** 2 + (y - 0.015) ** 2;
-      const rightEyeDistSq = (x - 0.045) ** 2 + (y - 0.015) ** 2;
-      const socket =
-        gaussian(leftEyeDistSq, 0.00048) + gaussian(rightEyeDistSq, 0.00048);
-      z -= socket * 0.013;
+    if (z > 0.04) {
+      // 2. Generous eye-socket hollows for big luminous Pixar eyes
+      const eyeX = isFemale ? 0.056 : 0.058;
+      const eyeY = isFemale ? 0.016 : 0.018;
+      const leftEyeSq = (x + eyeX) ** 2 + (y - eyeY) ** 2;
+      const rightEyeSq = (x - eyeX) ** 2 + (y - eyeY) ** 2;
+      const socket = gaussian(leftEyeSq, 0.00095) + gaussian(rightEyeSq, 0.00095);
+      z -= socket * 0.019;
 
-      // 3. Soft cheekbone warmth
-      const leftCheek = gaussian((x + 0.062) ** 2 + (y + 0.018) ** 2, 0.0011);
-      const rightCheek = gaussian((x - 0.062) ** 2 + (y + 0.018) ** 2, 0.0011);
-      const cheekBoost = isFemale ? 0.014 : 0.01;
-      z += (leftCheek + rightCheek) * cheekBoost;
-      x += (rightCheek - leftCheek) * (isFemale ? 0.007 : 0.004);
+      // 3. Soft Pixar rosy cheek fullness
+      const cheekX = isFemale ? 0.075 : 0.078;
+      const leftCheek = gaussian((x + cheekX) ** 2 + (y + 0.024) ** 2, 0.0018);
+      const rightCheek = gaussian((x - cheekX) ** 2 + (y + 0.024) ** 2, 0.0018);
+      z += (leftCheek + rightCheek) * (isFemale ? 0.021 : 0.013);
+      x += (rightCheek - leftCheek) * (isFemale ? 0.009 : 0.004);
 
-      // 4. Seamless integrated nose bridge & rounded tip (no glued-on cone!)
+      // 4. Cute seamless Pixar button/rounded nose integrated into the face mesh
       const bridgeG =
-        gaussian(x * x, 0.00018) * gaussian((y - 0.004) ** 2, 0.00065);
-      const tipG = gaussian(x * x + (y + 0.017) ** 2, 0.00022);
-      z += bridgeG * (isFemale ? 0.013 : 0.016) + tipG * (isFemale ? 0.016 : 0.02);
+        gaussian(x * x, 0.00024) * gaussian((y - 0.002) ** 2, 0.00075);
+      const tipG = gaussian(x * x + (y + 0.022) ** 2, 0.00038);
+      z += bridgeG * (isFemale ? 0.014 : 0.018) + tipG * (isFemale ? 0.026 : 0.028);
+      y += tipG * (isFemale ? 0.006 : 0.002); // Slight cute upturned nose tip for Mariam
 
-      // Subtle brow ridge above eyes
+      // 5. Gentle brow & smile cheek lift
       const browG =
-        (gaussian((x + 0.043) ** 2, 0.0007) + gaussian((x - 0.043) ** 2, 0.0007)) *
-        gaussian((y - 0.044) ** 2, 0.00022);
-      z += browG * (isFemale ? 0.005 : 0.01);
+        (gaussian((x + eyeX) ** 2, 0.0011) + gaussian((x - eyeX) ** 2, 0.0011)) *
+        gaussian((y - 0.062) ** 2, 0.00034);
+      z += browG * (isFemale ? 0.007 : 0.013);
 
-      // 5. Gentle sculpted mouth / lip cushion
       const mouthG =
-        gaussian(x * x, 0.00085) * gaussian((y + 0.052) ** 2, 0.00024);
-      z += mouthG * (isFemale ? 0.01 : 0.009);
+        gaussian(x * x, 0.0013) * gaussian((y + 0.066) ** 2, 0.00036);
+      z += mouthG * (isFemale ? 0.012 : 0.011);
     }
 
     pos.setXYZ(i, x, y, z);
@@ -92,11 +89,11 @@ export function createSculptedHeadGeometry(variant: 'mariam' | 'anass'): THREE.B
 }
 
 /**
- * Generates a continuous sculpted silk hijab hood with soft organic fabric drapery pleats
- * and an integrated soft back bun silhouette framing Mariam's face cleanly.
+ * Generates Mariam's plush, smooth Pixar mocha-taupe hijab hood matching the reference picture:
+ * rounded soft dome, deep draped side pleats, smooth chin wrap, and flowing back drape.
  */
 export function createSculptedHijabHoodGeometry(): THREE.BufferGeometry {
-  const geom = new THREE.SphereGeometry(0.168, 44, 34);
+  const geom = new THREE.SphereGeometry(0.205, 52, 40);
   const pos = geom.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
@@ -104,30 +101,31 @@ export function createSculptedHijabHoodGeometry(): THREE.BufferGeometry {
     let y = pos.getY(i);
     let z = pos.getZ(i);
 
-    // Slightly elongated graceful hijab crown & back drape
-    x *= 1.03;
-    y *= 1.06;
-    z *= 1.09;
+    // Smooth voluminous cozy Pixar hijab silhouette
+    x *= 1.04;
+    y *= 1.05;
+    z *= 1.11;
 
-    // Integrated soft back bun volume (smooth single mesh instead of separate ball)
-    if (z < -0.04) {
-      const bunG = gaussian(x * x + (y + 0.015) ** 2 + (z + 0.17) ** 2, 0.0065);
-      z -= bunG * 0.058;
-      y -= bunG * 0.012;
+    // Gentle back drape & lower neck sweep (integrated smoothly, zero harsh seams)
+    if (z < -0.02) {
+      const backDrape = gaussian(x * x + (y + 0.04) ** 2 + (z + 0.21) ** 2, 0.012);
+      z -= backDrape * 0.062;
+      y -= backDrape * 0.032;
     }
 
-    // Subtle organic silk drape folds sweeping around sides & top
+    // Soft organic curved silk drapery folds curving from forehead toward the back
     const angle = Math.atan2(y, x);
-    const foldMask = z < 0.06 ? 1 : Math.max(0, (0.12 - z) / 0.06);
-    const drape = Math.sin(angle * 7 + z * 16) * 0.0045 * foldMask;
-    const len = Math.hypot(x, y) || 1;
-    x += (x / len) * drape;
-    y += (y / len) * drape;
+    const sideMask = Math.min(1, Math.max(0, (0.14 - z) / 0.14));
+    const folds =
+      (Math.sin(angle * 6 + z * 12) * 0.0055 + Math.cos(angle * 3 - z * 8) * 0.004) * sideMask;
+    const radial = Math.hypot(x, y) || 1;
+    x += (x / radial) * folds;
+    y += (y / radial) * folds;
 
-    // Gently tuck under the chin so hijab wraps smoothly into the neck
-    if (y < -0.09 && z > -0.02) {
-      const tuck = Math.min(1, (-0.09 - y) / 0.08);
-      x *= 1 - tuck * 0.22;
+    // Tuck softly under the chin to meet the stacked neck scarf wraps
+    if (y < -0.11 && z > -0.04) {
+      const tuck = Math.min(1, (-0.11 - y) / 0.09);
+      x *= 1 - tuck * 0.2;
       z *= 1 - tuck * 0.18;
     }
 
@@ -139,16 +137,37 @@ export function createSculptedHijabHoodGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Builds a gracefully pleated flared modest maxi dress geometry via LatheGeometry + silky fold ripples.
+ * Builds Mariam's graceful fitted black modest tunic (matching the picture:
+ * softly tailored at waist, gently flared over hips down to mid-thigh/upper knees)
+ * OR full flowing pleated modest skirt when other palettes are chosen.
+ */
+export function createMariamTunicGeometry(): THREE.BufferGeometry {
+  const profile = [
+    new THREE.Vector2(0.225, 0.0),   // Soft modest tunic hem
+    new THREE.Vector2(0.205, 0.16),  // Gentle hip flare
+    new THREE.Vector2(0.175, 0.34),  // Soft waist
+    new THREE.Vector2(0.142, 0.48),  // Tailored upper waist
+    new THREE.Vector2(0.166, 0.66),  // Chest
+    new THREE.Vector2(0.172, 0.78),  // Shoulders
+    new THREE.Vector2(0.11, 0.84),   // Collar neckline
+  ];
+  const geom = new THREE.LatheGeometry(profile, 44);
+  geom.scale(1.06, 1.0, 0.72);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/**
+ * Builds a gracefully pleated flared modest maxi dress geometry for alternate palettes.
  */
 export function createPleatedSkirtGeometry(): THREE.BufferGeometry {
   const profile = [
-    new THREE.Vector2(0.29, 0.0),
-    new THREE.Vector2(0.268, 0.16),
-    new THREE.Vector2(0.236, 0.38),
-    new THREE.Vector2(0.198, 0.61),
-    new THREE.Vector2(0.164, 0.78),
-    new THREE.Vector2(0.136, 0.87),
+    new THREE.Vector2(0.275, 0.0),
+    new THREE.Vector2(0.252, 0.16),
+    new THREE.Vector2(0.222, 0.38),
+    new THREE.Vector2(0.188, 0.61),
+    new THREE.Vector2(0.158, 0.78),
+    new THREE.Vector2(0.136, 0.86),
   ];
   const geom = new THREE.LatheGeometry(profile, 48);
   const pos = geom.attributes.position;
@@ -157,11 +176,11 @@ export function createPleatedSkirtGeometry(): THREE.BufferGeometry {
     const y = pos.getY(i);
     const z = pos.getZ(i);
     const angle = Math.atan2(z, x);
-    const flareWeight = 1 - y / 0.87;
+    const flareWeight = 1 - y / 0.86;
     const pleat =
       1 +
-      Math.sin(angle * 12) * 0.028 * flareWeight +
-      Math.cos(angle * 6 + 0.5) * 0.015 * flareWeight;
+      Math.sin(angle * 12) * 0.026 * flareWeight +
+      Math.cos(angle * 6 + 0.5) * 0.014 * flareWeight;
     pos.setXYZ(i, x * pleat, y, z * pleat);
   }
   geom.computeVertexNormals();
@@ -169,14 +188,14 @@ export function createPleatedSkirtGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Builds a smooth sculpted modest hijab shoulder shawl cape geometry with soft vertical silk pleats.
+ * Builds a soft draped hijab shoulder shawl cape geometry.
  */
 export function createHijabShawlGeometry(): THREE.BufferGeometry {
   const profile = [
-    new THREE.Vector2(0.24, 0.0),
-    new THREE.Vector2(0.21, 0.075),
-    new THREE.Vector2(0.16, 0.155),
-    new THREE.Vector2(0.11, 0.235),
+    new THREE.Vector2(0.225, 0.0),
+    new THREE.Vector2(0.195, 0.07),
+    new THREE.Vector2(0.155, 0.145),
+    new THREE.Vector2(0.115, 0.22),
   ];
   const geom = new THREE.LatheGeometry(profile, 40);
   const pos = geom.attributes.position;
@@ -185,32 +204,32 @@ export function createHijabShawlGeometry(): THREE.BufferGeometry {
     const y = pos.getY(i);
     const z = pos.getZ(i);
     const angle = Math.atan2(z, x);
-    const fold = 1 + Math.sin(angle * 9) * 0.025 * (1 - y / 0.24);
-    const zScale = z > 0 ? 1.2 : 1.04;
-    const dipY = z > 0 && y < 0.13 ? y - 0.055 * (z / 0.25) : y;
-    pos.setXYZ(i, x * 1.04 * fold, dipY, z * zScale * fold);
+    const fold = 1 + Math.sin(angle * 8) * 0.022 * (1 - y / 0.22);
+    const zScale = z > 0 ? 1.15 : 1.08;
+    const dipY = z > 0 && y < 0.12 ? y - 0.045 * (z / 0.24) : y;
+    pos.setXYZ(i, x * 1.03 * fold, dipY, z * zScale * fold);
   }
   geom.computeVertexNormals();
   return geom;
 }
 
 /**
- * Builds a tailored curved torso silhouette (Mariam's fitted blouse/coat & Anass's fitted polo/blazer).
+ * Builds a tailored curved torso silhouette (Mariam's coat & Anass's fitted polo / blazer).
  */
 export function createTailoredTorsoGeometry(broadShoulders: boolean): THREE.BufferGeometry {
   const profile = broadShoulders
     ? [
-        new THREE.Vector2(0.155, 0.0),
-        new THREE.Vector2(0.164, 0.14),
-        new THREE.Vector2(0.188, 0.34),
-        new THREE.Vector2(0.21, 0.48),
-        new THREE.Vector2(0.135, 0.54),
+        new THREE.Vector2(0.16, 0.0),
+        new THREE.Vector2(0.168, 0.14),
+        new THREE.Vector2(0.194, 0.34),
+        new THREE.Vector2(0.214, 0.47),
+        new THREE.Vector2(0.135, 0.53),
       ]
     : [
-        new THREE.Vector2(0.144, 0.0),
+        new THREE.Vector2(0.142, 0.0),
         new THREE.Vector2(0.134, 0.12),
-        new THREE.Vector2(0.158, 0.28),
-        new THREE.Vector2(0.168, 0.39),
+        new THREE.Vector2(0.156, 0.28),
+        new THREE.Vector2(0.166, 0.39),
         new THREE.Vector2(0.106, 0.44),
       ];
   const geom = new THREE.LatheGeometry(profile, 32);
@@ -220,14 +239,13 @@ export function createTailoredTorsoGeometry(broadShoulders: boolean): THREE.Buff
 }
 
 /**
- * Generates a sleek rounded contoured shoe mesh (ballet flat or clean low-top sneaker)
- * instead of boxy cube feet.
+ * Generates a sleek rounded contoured shoe mesh (ballet flat or clean low-top sneaker).
  */
 export function createSculptedShoeGeometry(kind: 'flat' | 'sneaker'): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  const w = kind === 'flat' ? 0.044 : 0.05;
+  const w = kind === 'flat' ? 0.044 : 0.052;
   const back = -0.075;
-  const front = kind === 'flat' ? 0.115 : 0.13;
+  const front = kind === 'flat' ? 0.115 : 0.132;
 
   shape.moveTo(-w * 0.85, back);
   shape.quadraticCurveTo(-w, 0, -w * 0.92, front * 0.72);
@@ -235,16 +253,15 @@ export function createSculptedShoeGeometry(kind: 'flat' | 'sneaker'): THREE.Buff
   shape.quadraticCurveTo(w, 0, w * 0.85, back);
   shape.quadraticCurveTo(0, back - 0.025, -w * 0.85, back);
 
-  const depth = kind === 'flat' ? 0.044 : 0.062;
+  const depth = kind === 'flat' ? 0.044 : 0.064;
   const geom = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: true,
-    bevelThickness: 0.014,
+    bevelThickness: 0.015,
     bevelSize: 0.01,
     bevelSegments: 4,
     curveSegments: 14,
   });
-  // Rotate so sole lies flat on XZ plane and toe points toward +Z
   geom.rotateX(Math.PI / 2);
   geom.translate(0, depth * 0.5 + 0.012, 0);
   geom.computeVertexNormals();

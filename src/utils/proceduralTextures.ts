@@ -739,9 +739,9 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Generates Mariam's signature black botanical floral-print fabric texture
- * inspired directly by her photo (rich black base with sage-green leaves,
- * coral-red blossoms, soft blush & cream organic motifs).
+ * Generates Mariam's Pixar black tunic botanical floral embroidery texture:
+ * matte black fabric with lush sage-green leaves, coral-red blossoms & cream buds
+ * concentrated elegantly across the upper chest & sleeves (matching couple-pixar.jpg!).
  */
 export function createMariamFloralTexture(): THREE.CanvasTexture {
   const size = 512;
@@ -750,7 +750,7 @@ export function createMariamFloralTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#19191d';
+  ctx.fillStyle = '#18181b';
   ctx.fillRect(0, 0, size, size);
 
   let seed = 2026;
@@ -759,46 +759,31 @@ export function createMariamFloralTexture(): THREE.CanvasTexture {
     return seed / 4294967296;
   };
 
-  // Subtle dark charcoal botanical silhouettes in background
-  for (let i = 0; i < 36; i++) {
+  // Focus rich floral embroidery in the upper half of the tunic (chest/shoulders) just like the Pixar picture!
+  const greens = ['#7ba652', '#557a39', '#99bd6e', '#adc788'];
+  for (let i = 0; i < 62; i++) {
     const x = rand() * size;
-    const y = rand() * size;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rand() * Math.PI * 2);
-    ctx.fillStyle = 'rgba(72, 76, 84, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 26 + rand() * 24, 12 + rand() * 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Painterly sage & olive-green leaves
-  const greens = ['#7ea84c', '#5f8539', '#9ab868', '#b5c78b'];
-  for (let i = 0; i < 52; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 16 + rand() * 24;
+    const y = rand() * size * 0.52;
+    const r = 14 + rand() * 20;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rand() * Math.PI * 2);
     ctx.fillStyle = greens[Math.floor(rand() * greens.length)];
     ctx.beginPath();
     ctx.moveTo(-r, 0);
-    ctx.quadraticCurveTo(0, -r * 0.55, r, 0);
-    ctx.quadraticCurveTo(0, r * 0.55, -r, 0);
+    ctx.quadraticCurveTo(0, -r * 0.52, r, 0);
+    ctx.quadraticCurveTo(0, r * 0.52, -r, 0);
     ctx.fill();
     ctx.restore();
   }
 
-  // Coral-red, rose-blush, cream & soft gold floral petals
-  const blooms = ['#d64e3e', '#e37762', '#ebb5b0', '#f0e2c6', '#e8c458'];
-  for (let i = 0; i < 38; i++) {
+  const blooms = ['#d94d42', '#e87868', '#f0b8b5', '#f5e7ce'];
+  for (let i = 0; i < 40; i++) {
     const cx = rand() * size;
-    const cy = rand() * size;
+    const cy = rand() * size * 0.5;
     const col = blooms[Math.floor(rand() * blooms.length)];
-    const petals = 4 + Math.floor(rand() * 3);
-    const pr = 9 + rand() * 13;
+    const petals = 5;
+    const pr = 8 + rand() * 11;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rand() * Math.PI * 2);
@@ -806,10 +791,10 @@ export function createMariamFloralTexture(): THREE.CanvasTexture {
     for (let p = 0; p < petals; p++) {
       ctx.rotate((Math.PI * 2) / petals);
       ctx.beginPath();
-      ctx.ellipse(pr * 0.72, 0, pr * 0.7, pr * 0.38, 0, 0, Math.PI * 2);
+      ctx.ellipse(pr * 0.68, 0, pr * 0.66, pr * 0.36, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = '#231f20';
+    ctx.fillStyle = '#e8c468';
     ctx.beginPath();
     ctx.arc(0, 0, pr * 0.24, 0, Math.PI * 2);
     ctx.fill();
@@ -818,17 +803,17 @@ export function createMariamFloralTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1.6, 1.6);
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(1.3, 1.0);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
 }
 
 /**
- * Generates a high-detail stylized face skin + shading texture tailored to Mariam or Anass
- * (wraps cleanly on a Three.js SphereGeometry with front face centered at u = 0.25 -> rotated -PI/2!).
- * Wait: on SphereGeometry, +Z is at u = 0.25. Let's paint the face cleanly centered at u = 0.25!
+ * Generates a Pixar animated-feature stylized face skin + shading texture tailored to
+ * Mariam (soft peach-olive glow, rosy cheeks, sweet upturned smile) and
+ * Anass (clean boxed beard, mustache, soul-patch, tapered fade sides, cheerful toothy Pixar smile).
  */
 export function createCharacterFaceTexture(who: 'mariam' | 'anass'): THREE.CanvasTexture {
   const w = 1024;
@@ -838,168 +823,162 @@ export function createCharacterFaceTexture(who: 'mariam' | 'anass'): THREE.Canva
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const cx = w * 0.25; // Three.js SphereGeometry local +Z maps to u = 0.25!
+  const cx = w * 0.25; // Three.js SphereGeometry local +Z maps to u = 0.25
   const cy = h * 0.5;
 
-  // Base radiant skin tone matching reference photos
-  ctx.fillStyle = who === 'mariam' ? '#e7baa0' : '#dfb69b';
+  // Warm Pixar subsurface skin base
+  ctx.fillStyle = who === 'mariam' ? '#efbda0' : '#e5b493';
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle ambient face contour & cheekbone warmth
-  const faceGlow = ctx.createRadialGradient(cx, cy - 12, 10, cx, cy, 180);
-  faceGlow.addColorStop(0, who === 'mariam' ? 'rgba(255,232,216,0.34)' : 'rgba(252,224,204,0.24)');
-  faceGlow.addColorStop(0.7, 'rgba(210,158,128,0.08)');
-  faceGlow.addColorStop(1, 'rgba(155,108,82,0.16)');
+  // Soft golden Pixar lighting glow across forehead, nose & cheeks
+  const faceGlow = ctx.createRadialGradient(cx, cy - 16, 12, cx, cy, 195);
+  faceGlow.addColorStop(0, who === 'mariam' ? 'rgba(255,235,218,0.42)' : 'rgba(255,226,204,0.3)');
+  faceGlow.addColorStop(0.65, 'rgba(218,160,126,0.08)');
+  faceGlow.addColorStop(1, 'rgba(155,102,76,0.18)');
   ctx.fillStyle = faceGlow;
   ctx.fillRect(0, 0, w, h);
 
   if (who === 'mariam') {
-    // Soft rosy natural cheeks
-    [-64, 64].forEach((ox) => {
-      const blush = ctx.createRadialGradient(cx + ox, cy + 22, 4, cx + ox, cy + 22, 46);
-      blush.addColorStop(0, 'rgba(222, 122, 132, 0.42)');
-      blush.addColorStop(1, 'rgba(222, 122, 132, 0)');
+    // Warm rosy Pixar cheeks & tiny rosy nose tip glow (matches mariam-pixar.jpg!)
+    [-68, 68].forEach((ox) => {
+      const blush = ctx.createRadialGradient(cx + ox, cy + 28, 4, cx + ox, cy + 28, 52);
+      blush.addColorStop(0, 'rgba(226, 114, 114, 0.48)');
+      blush.addColorStop(1, 'rgba(226, 114, 114, 0)');
       ctx.fillStyle = blush;
       ctx.beginPath();
-      ctx.arc(cx + ox, cy + 22, 46, 0, Math.PI * 2);
+      ctx.arc(cx + ox, cy + 28, 52, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Soft subtle nose-bridge highlight & tip shadow
-    const noseHl = ctx.createLinearGradient(cx, cy - 18, cx, cy + 18);
-    noseHl.addColorStop(0, 'rgba(255,240,228,0.22)');
-    noseHl.addColorStop(1, 'rgba(190,132,108,0.24)');
-    ctx.fillStyle = noseHl;
+    // Subtle warm Pixar nose-tip blush
+    const noseTip = ctx.createRadialGradient(cx, cy + 16, 2, cx, cy + 16, 22);
+    noseTip.addColorStop(0, 'rgba(224, 130, 122, 0.34)');
+    noseTip.addColorStop(1, 'rgba(224, 130, 122, 0)');
+    ctx.fillStyle = noseTip;
     ctx.beginPath();
-    ctx.ellipse(cx, cy + 4, 12, 22, 0, 0, Math.PI * 2);
+    ctx.arc(cx, cy + 16, 22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Natural soft feathered dark-brown eyebrows
-    [-46, 46].forEach((ox, idx) => {
-      ctx.save();
-      ctx.translate(cx + ox, cy - 42);
-      ctx.rotate(idx === 0 ? -0.1 : 0.1);
-      ctx.strokeStyle = 'rgba(56, 39, 32, 0.85)';
-      ctx.lineWidth = 7.5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-26, 4);
-      ctx.quadraticCurveTo(0, -6, 26, 2);
-      ctx.stroke();
-      ctx.restore();
-    });
-
-    // Sweet glossy rose-berry lips
-    const lipY = cy + 54;
-    ctx.fillStyle = '#bc606c';
+    // Sweet Pixar upturned rose-peach smile
+    const lipY = cy + 62;
+    ctx.fillStyle = '#c4656c';
     ctx.beginPath();
-    ctx.moveTo(cx - 28, lipY);
-    ctx.quadraticCurveTo(cx - 10, lipY - 12, cx, lipY - 5);
-    ctx.quadraticCurveTo(cx + 10, lipY - 12, cx + 28, lipY);
-    ctx.quadraticCurveTo(cx, lipY + 20, cx - 28, lipY);
+    ctx.moveTo(cx - 32, lipY - 3);
+    ctx.quadraticCurveTo(cx - 12, lipY - 12, cx, lipY - 6);
+    ctx.quadraticCurveTo(cx + 12, lipY - 12, cx + 32, lipY - 3);
+    ctx.quadraticCurveTo(cx, lipY + 21, cx - 32, lipY - 3);
     ctx.fill();
 
-    // Gloss highlight on lower lip
-    ctx.fillStyle = 'rgba(255, 228, 232, 0.48)';
+    // Gloss highlight
+    ctx.fillStyle = 'rgba(255, 232, 234, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(cx, lipY + 6, 13, 3.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, lipY + 5, 14, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Gentle smile line
-    ctx.strokeStyle = 'rgba(122, 52, 62, 0.55)';
-    ctx.lineWidth = 2.2;
+    // Gentle smile corners
+    ctx.strokeStyle = 'rgba(130, 56, 62, 0.65)';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - 28, lipY);
-    ctx.quadraticCurveTo(cx, lipY + 5, cx + 28, lipY);
+    ctx.moveTo(cx - 34, lipY - 4);
+    ctx.quadraticCurveTo(cx, lipY + 6, cx + 34, lipY - 4);
     ctx.stroke();
   } else {
-    // Anass — Thick full dark eyebrows + groomed short boxed beard & mustache + tapered side fades!
+    // Anass — Matches anass-pixar.jpg: clean boxed beard, sculpted mustache, soul patch, cheerful Pixar toothy smile, clean faded temples!
     let seed = 777;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;
       return seed / 4294967296;
     };
 
-    // Soft sideburn & cheek fade gradient + short beard base
-    const beardGrad = ctx.createRadialGradient(cx, cy + 88, 18, cx, cy + 66, 135);
-    beardGrad.addColorStop(0, 'rgba(28, 22, 19, 0.78)');
-    beardGrad.addColorStop(0.62, 'rgba(34, 26, 22, 0.45)');
-    beardGrad.addColorStop(1, 'rgba(34, 26, 22, 0)');
-    ctx.fillStyle = beardGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 82, 128, 82, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Clear subtle skin patch right below lower lip (soul-patch contour)
-    ctx.fillStyle = 'rgba(223, 182, 155, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(cx - 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + 18, cy + 68, 14, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Fine realistic beard & stubble hair strokes along jaw, chin, and cheeks
-    for (let i = 0; i < 1100; i++) {
-      const angle = (rand() - 0.5) * Math.PI * 1.12;
-      const rad = 52 + rand() * 76;
-      const bx = cx + Math.sin(angle) * rad * 1.15;
-      const by = cy + 36 + Math.cos(angle) * rad * 0.72;
-      if (by < cy + 16) continue;
-      // Leave mouth opening clean
-      if (Math.abs(bx - cx) < 34 && by > cy + 36 && by < cy + 64) continue;
-      ctx.fillStyle = `rgba(22, 17, 15, ${0.28 + rand() * 0.45})`;
-      ctx.fillRect(bx, by, 2.2, 4.2);
-    }
-
-    // Well-defined mustache curving cleanly around corners of mouth
-    ctx.strokeStyle = 'rgba(24, 18, 16, 0.85)';
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - 38, cy + 48);
-    ctx.quadraticCurveTo(cx - 18, cy + 34, cx, cy + 37);
-    ctx.quadraticCurveTo(cx + 18, cy + 34, cx + 38, cy + 48);
-    ctx.stroke();
-
-    // Distinctive thick full dark eyebrows
-    [-46, 46].forEach((ox, idx) => {
-      ctx.save();
-      ctx.translate(cx + ox, cy - 42);
-      ctx.rotate(idx === 0 ? -0.05 : 0.05);
-      ctx.strokeStyle = 'rgba(22, 18, 16, 0.94)';
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
+    // Subtle rosy warmth under cheeks
+    [-64, 64].forEach((ox) => {
+      const blush = ctx.createRadialGradient(cx + ox, cy + 16, 4, cx + ox, cy + 16, 42);
+      blush.addColorStop(0, 'rgba(218, 130, 114, 0.25)');
+      blush.addColorStop(1, 'rgba(218, 130, 114, 0)');
+      ctx.fillStyle = blush;
       ctx.beginPath();
-      ctx.moveTo(-29, 3);
-      ctx.quadraticCurveTo(0, -6, 29, 2);
-      ctx.stroke();
-      ctx.restore();
+      ctx.arc(cx + ox, cy + 16, 42, 0, Math.PI * 2);
+      ctx.fill();
     });
 
-    // Natural calm warm lips
-    const lipY = cy + 52;
-    ctx.fillStyle = '#b97b70';
+    // Clean boxed beard framing chin & jaw (matching anass-pixar.jpg!)
+    const beardGrad = ctx.createRadialGradient(cx, cy + 98, 22, cx, cy + 72, 145);
+    beardGrad.addColorStop(0, 'rgba(26, 20, 17, 0.88)');
+    beardGrad.addColorStop(0.65, 'rgba(32, 24, 20, 0.62)');
+    beardGrad.addColorStop(1, 'rgba(32, 24, 20, 0)');
+    ctx.fillStyle = beardGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - 26, lipY);
-    ctx.quadraticCurveTo(cx, lipY - 8, cx + 26, lipY);
-    ctx.quadraticCurveTo(cx, lipY + 15, cx - 26, lipY);
+    ctx.ellipse(cx, cy + 92, 132, 86, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(115, 68, 60, 0.6)';
-    ctx.lineWidth = 2.2;
+    // Clean skin crescent right beside the soul patch below lower lip
+    ctx.fillStyle = '#e2b190';
     ctx.beginPath();
-    ctx.moveTo(cx - 26, lipY);
-    ctx.quadraticCurveTo(cx, lipY + 3, cx + 26, lipY);
+    ctx.ellipse(cx - 24, cy + 78, 17, 11, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(cx + 24, cy + 78, 17, 11, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Neat dark soul-patch right under lower lip (just like anass-pixar.jpg!)
+    ctx.fillStyle = 'rgba(26, 19, 16, 0.85)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 82, 10, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp groomed hair strokes along jaw & sideburns
+    for (let i = 0; i < 1200; i++) {
+      const angle = (rand() - 0.5) * Math.PI * 1.15;
+      const rad = 58 + rand() * 76;
+      const bx = cx + Math.sin(angle) * rad * 1.14;
+      const by = cy + 40 + Math.cos(angle) * rad * 0.72;
+      if (by < cy + 20) continue;
+      if (Math.abs(bx - cx) < 42 && by > cy + 40 && by < cy + 76) continue;
+      ctx.fillStyle = `rgba(20, 15, 13, ${0.32 + rand() * 0.45})`;
+      ctx.fillRect(bx, by, 2.2, 4.4);
+    }
+
+    // Crisp Pixar mustache curving smoothly around smiling mouth corners
+    ctx.strokeStyle = 'rgba(24, 18, 15, 0.9)';
+    ctx.lineWidth = 9.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 42, cy + 56);
+    ctx.quadraticCurveTo(cx - 18, cy + 40, cx, cy + 43);
+    ctx.quadraticCurveTo(cx + 18, cy + 40, cx + 42, cy + 56);
     ctx.stroke();
 
-    // Subtle tapered buzz fade shadow on sides & back of head
-    const fadeBand = ctx.createLinearGradient(0, h * 0.25, 0, h * 0.62);
-    fadeBand.addColorStop(0, 'rgba(26, 22, 20, 0.72)');
-    fadeBand.addColorStop(0.5, 'rgba(26, 22, 20, 0.25)');
-    fadeBand.addColorStop(1, 'rgba(26, 22, 20, 0)');
+    // Bright cheerful Pixar smile with soft clean white teeth (matches anass-pixar.jpg!)
+    const smileY = cy + 58;
+    ctx.fillStyle = '#c47b6f';
+    ctx.beginPath();
+    ctx.moveTo(cx - 34, smileY - 2);
+    ctx.quadraticCurveTo(cx, smileY - 8, cx + 34, smileY - 2);
+    ctx.quadraticCurveTo(cx, smileY + 24, cx - 34, smileY - 2);
+    ctx.fill();
+
+    // Crisp warm white smiling teeth
+    ctx.fillStyle = '#fcf8f2';
+    ctx.beginPath();
+    ctx.moveTo(cx - 26, smileY);
+    ctx.quadraticCurveTo(cx, smileY - 2, cx + 26, smileY);
+    ctx.quadraticCurveTo(cx, smileY + 13, cx - 26, smileY);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(118, 66, 56, 0.62)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 34, smileY - 2);
+    ctx.quadraticCurveTo(cx, smileY + 18, cx + 34, smileY - 2);
+    ctx.stroke();
+
+    // Clean razor-sharp tapered skin-fade shadow on temples, sides & back
+    const fadeBand = ctx.createLinearGradient(0, h * 0.24, 0, h * 0.58);
+    fadeBand.addColorStop(0, 'rgba(24, 20, 18, 0.78)');
+    fadeBand.addColorStop(0.55, 'rgba(24, 20, 18, 0.26)');
+    fadeBand.addColorStop(1, 'rgba(24, 20, 18, 0)');
     ctx.fillStyle = fadeBand;
-    // Left, right, and back zones (avoid forehead center around cx)
-    ctx.fillRect(0, h * 0.22, cx - 108, h * 0.42);
-    ctx.fillRect(cx + 108, h * 0.22, w - (cx + 108), h * 0.42);
+    ctx.fillRect(0, h * 0.22, cx - 106, h * 0.38);
+    ctx.fillRect(cx + 106, h * 0.22, w - (cx + 106), h * 0.38);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
