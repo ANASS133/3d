@@ -2,6 +2,8 @@ import React, { Suspense } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer, Sky, Sparkles, Stars } from '@react-three/drei';
+import { Bloom, EffectComposer, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { Physics } from '@react-three/rapier';
 import { useMuseum } from '../../state/MuseumContext';
 import { LightingMood } from '../../types/museum';
@@ -215,6 +217,25 @@ const LightingRig: React.FC = () => {
   );
 };
 
+const CinematicPostEffects: React.FC = () => {
+  const { cinematicPost, lightingMood } = useMuseum();
+  if (!cinematicPost) return null;
+
+  return (
+    <EffectComposer multisampling={0}>
+      <SMAA />
+      <Bloom
+        mipmapBlur
+        luminanceThreshold={lightingMood === 'candlelight' ? 0.92 : 1.08}
+        intensity={lightingMood === 'candlelight' ? 0.55 : 0.36}
+        radius={0.62}
+      />
+      <Vignette eskil={false} offset={0.28} darkness={0.38} />
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+    </EffectComposer>
+  );
+};
+
 export const MuseumScene: React.FC = () => {
   return (
     <div className="fixed inset-0 w-full h-full">
@@ -241,6 +262,7 @@ export const MuseumScene: React.FC = () => {
             <PlayerController />
           </Physics>
         </Suspense>
+        <CinematicPostEffects />
       </Canvas>
     </div>
   );

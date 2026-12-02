@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useAnimations, useGLTF } from '@react-three/drei';
+import { easing } from 'maath';
 import {
   ANASS_SUIT_PALETTES,
   detectRoom,
@@ -17,6 +18,15 @@ import {
   createMariamFloralTexture,
   createNameTagTexture,
 } from '../../utils/proceduralTextures';
+import {
+  createHijabShawlGeometry,
+  createPleatedSkirtGeometry,
+  createSculptedHeadGeometry,
+  createSculptedHijabHoodGeometry,
+  createSculptedShoeGeometry,
+  createTailoredTorsoGeometry,
+} from '../../utils/sculptedGeometries';
+import { VRMCharacterModel, VRMMotionInput } from './VRMCharacterModel';
 
 const OBSTACLES: { x: number; z: number; r: number }[] = [
   { x: 0, z: 0, r: 1.18 },
@@ -34,84 +44,6 @@ function lerpAngle(current: number, target: number, t: number): number {
   let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
   if (diff < -Math.PI) diff += Math.PI * 2;
   return current + diff * t;
-}
-
-/**
- * Builds a gracefully pleated flared modest maxi dress geometry via LatheGeometry + subtle pleat ripples.
- */
-function createPleatedSkirtGeometry(): THREE.BufferGeometry {
-  const profile = [
-    new THREE.Vector2(0.285, 0.0),
-    new THREE.Vector2(0.262, 0.18),
-    new THREE.Vector2(0.232, 0.4),
-    new THREE.Vector2(0.195, 0.62),
-    new THREE.Vector2(0.165, 0.78),
-    new THREE.Vector2(0.138, 0.87),
-  ];
-  const geom = new THREE.LatheGeometry(profile, 36);
-  const pos = geom.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const angle = Math.atan2(z, x);
-    const flareWeight = 1 - y / 0.87;
-    const pleat = 1 + Math.sin(angle * 12) * 0.032 * flareWeight;
-    pos.setXYZ(i, x * pleat, y, z * pleat);
-  }
-  geom.computeVertexNormals();
-  return geom;
-}
-
-/**
- * Builds a smooth sculpted modest hijab shoulder shawl cape geometry.
- */
-function createHijabShawlGeometry(): THREE.BufferGeometry {
-  const profile = [
-    new THREE.Vector2(0.235, 0.0),
-    new THREE.Vector2(0.205, 0.08),
-    new THREE.Vector2(0.155, 0.16),
-    new THREE.Vector2(0.112, 0.23),
-  ];
-  const geom = new THREE.LatheGeometry(profile, 30);
-  const pos = geom.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    // Elongate slightly forward & downward over chest for natural hijab drape
-    const zScale = z > 0 ? 1.18 : 1.04;
-    const dipY = z > 0 && y < 0.12 ? y - 0.05 * (z / 0.25) : y;
-    pos.setXYZ(i, x * 1.04, dipY, z * zScale);
-  }
-  geom.computeVertexNormals();
-  return geom;
-}
-
-/**
- * Builds a tailored curved torso silhouette (used for Mariam's fitted modest coat & Anass's jacket).
- */
-function createTailoredTorsoGeometry(broadShoulders: boolean): THREE.BufferGeometry {
-  const profile = broadShoulders
-    ? [
-        new THREE.Vector2(0.158, 0.0),
-        new THREE.Vector2(0.165, 0.14),
-        new THREE.Vector2(0.185, 0.34),
-        new THREE.Vector2(0.205, 0.48),
-        new THREE.Vector2(0.13, 0.54),
-      ]
-    : [
-        new THREE.Vector2(0.145, 0.0),
-        new THREE.Vector2(0.136, 0.12),
-        new THREE.Vector2(0.156, 0.28),
-        new THREE.Vector2(0.165, 0.39),
-        new THREE.Vector2(0.105, 0.44),
-      ];
-  const geom = new THREE.LatheGeometry(profile, 24);
-  // Flatten Z slightly so torso has natural chest/back proportions instead of circular
-  geom.scale(1.06, 1.0, 0.68);
-  geom.computeVertexNormals();
-  return geom;
 }
 
 const BillboardTag: React.FC<{
@@ -254,7 +186,7 @@ const MariamAvatar: React.FC<{
     cameraMode,
     holdingHands,
     settings,
-    mariamGlbUrl,
+    mariamModel,
     interactionTarget,
     memories,
   } = useMuseum();
@@ -288,23 +220,37 @@ const MariamAvatar: React.FC<{
   const nextBlinkRef = useRef(2.6);
   const blinkEndRef = useRef(0);
   const glbMotionRef = useRef({ speed: 0, talking: false });
+  const vrmMotionRef = useRef<VRMMotionInput>({
+    speed: 0,
+    talking: false,
+    holdingHands: false,
+    isMariam: true,
+    headYaw: 0,
+    headPitch: 0,
+  });
 
   const nameTex = useMemo(() => createNameTagTexture('Mariam', '', '#e79aa6'), []);
   useEffect(() => () => nameTex.dispose(), [nameTex]);
 
   const geos = useMemo(() => {
     return {
+      head: createSculptedHeadGeometry('mariam'),
+      hijabHood: createSculptedHijabHoodGeometry(),
       skirt: createPleatedSkirtGeometry(),
       shawl: createHijabShawlGeometry(),
       torso: createTailoredTorsoGeometry(false),
+      shoe: createSculptedShoeGeometry('flat'),
     };
   }, []);
 
   useEffect(() => {
     return () => {
+      geos.head.dispose();
+      geos.hijabHood.dispose();
       geos.skirt.dispose();
       geos.shawl.dispose();
       geos.torso.dispose();
+      geos.shoe.dispose();
     };
   }, [geos]);
 
@@ -474,11 +420,11 @@ const MariamAvatar: React.FC<{
       : -0.18;
 
     if (rightUpperArmRef.current) {
-      rightUpperArmRef.current.rotation.x = THREE.MathUtils.lerp(rightUpperArmRef.current.rotation.x, rShoulderX, delta * 9);
-      rightUpperArmRef.current.rotation.z = THREE.MathUtils.lerp(rightUpperArmRef.current.rotation.z, rShoulderZ, delta * 9);
+      easing.damp(rightUpperArmRef.current.rotation, 'x', rShoulderX, 0.12, delta);
+      easing.damp(rightUpperArmRef.current.rotation, 'z', rShoulderZ, 0.12, delta);
     }
     if (rightForearmRef.current) {
-      rightForearmRef.current.rotation.x = THREE.MathUtils.lerp(rightForearmRef.current.rotation.x, rElbowX, delta * 9);
+      easing.damp(rightForearmRef.current.rotation, 'x', rElbowX, 0.12, delta);
     }
 
     // 2-Segment Flowing Hijab Scarf Tail secondary cloth motion
@@ -495,26 +441,33 @@ const MariamAvatar: React.FC<{
       nextBlinkRef.current = t + 2.9 + Math.random() * 2.4;
     }
     const blinkScale = t < blinkEndRef.current ? 0.12 : 1.0;
-    if (leftEyeRef.current) leftEyeRef.current.scale.y = THREE.MathUtils.lerp(leftEyeRef.current.scale.y, blinkScale, delta * 28);
-    if (rightEyeRef.current) rightEyeRef.current.scale.y = THREE.MathUtils.lerp(rightEyeRef.current.scale.y, blinkScale, delta * 28);
+    if (leftEyeRef.current) easing.damp(leftEyeRef.current.scale, 'y', blinkScale, 0.04, delta);
+    if (rightEyeRef.current) easing.damp(rightEyeRef.current.scale, 'y', blinkScale, 0.04, delta);
 
     // Subtle Head-Tracking toward nearby exhibit or Anass
-    if (headRef.current) {
-      let desiredHeadYaw = Math.sin(t * 0.7) * 0.05 * (1 - wAmp);
-      let desiredHeadPitch = 0;
-      const lookPos = getLookTargetPos(interactionTarget, memories);
-      if (lookPos) {
-        const worldAngle = Math.atan2(lookPos.x - m.x, lookPos.z - m.z);
-        let rel = ((worldAngle - smoothYawRef.current + Math.PI) % (Math.PI * 2)) - Math.PI;
-        if (rel < -Math.PI) rel += Math.PI * 2;
-        desiredHeadYaw = THREE.MathUtils.clamp(rel, -0.65, 0.65);
-        desiredHeadPitch = THREE.MathUtils.clamp((1.5 - lookPos.y) * 0.18, -0.25, 0.22);
-      } else if (activelyHolding && !isWalking) {
-        desiredHeadYaw = -0.26; // Warm glance toward Anass
-      }
-      headRef.current.rotation.y = THREE.MathUtils.lerp(headRef.current.rotation.y, desiredHeadYaw, delta * 5.5);
-      headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, desiredHeadPitch, delta * 5.5);
+    let desiredHeadYaw = Math.sin(t * 0.7) * 0.05 * (1 - wAmp);
+    let desiredHeadPitch = 0;
+    const lookPos = getLookTargetPos(interactionTarget, memories);
+    if (lookPos) {
+      const worldAngle = Math.atan2(lookPos.x - m.x, lookPos.z - m.z);
+      let rel = ((worldAngle - smoothYawRef.current + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (rel < -Math.PI) rel += Math.PI * 2;
+      desiredHeadYaw = THREE.MathUtils.clamp(rel, -0.65, 0.65);
+      desiredHeadPitch = THREE.MathUtils.clamp((1.5 - lookPos.y) * 0.18, -0.25, 0.22);
+    } else if (activelyHolding && !isWalking) {
+      desiredHeadYaw = -0.26;
     }
+
+    if (headRef.current) {
+      easing.damp(headRef.current.rotation, 'y', desiredHeadYaw, 0.18, delta);
+      easing.damp(headRef.current.rotation, 'x', desiredHeadPitch, 0.18, delta);
+    }
+
+    // Feed live motion state to VRM humanoid engine if a custom .vrm is active
+    vrmMotionRef.current.speed = m.speed;
+    vrmMotionRef.current.holdingHands = activelyHolding;
+    vrmMotionRef.current.headYaw = desiredHeadYaw;
+    vrmMotionRef.current.headPitch = desiredHeadPitch;
   });
 
   const proceduralMariam = (
@@ -528,9 +481,7 @@ const MariamAvatar: React.FC<{
           <mesh position={[0, -0.16, 0]} material={mats.dress}>
             <capsuleGeometry args={[0.044, 0.24, 6, 10]} />
           </mesh>
-          <mesh position={[0, -0.33, 0.035]} material={mats.shoe} castShadow>
-            <boxGeometry args={[0.085, 0.06, 0.18]} />
-          </mesh>
+          <mesh position={[0, -0.35, 0.015]} geometry={geos.shoe} material={mats.shoe} castShadow />
         </group>
       </group>
 
@@ -542,9 +493,7 @@ const MariamAvatar: React.FC<{
           <mesh position={[0, -0.16, 0]} material={mats.dress}>
             <capsuleGeometry args={[0.044, 0.24, 6, 10]} />
           </mesh>
-          <mesh position={[0, -0.33, 0.035]} material={mats.shoe} castShadow>
-            <boxGeometry args={[0.085, 0.06, 0.18]} />
-          </mesh>
+          <mesh position={[0, -0.35, 0.015]} geometry={geos.shoe} material={mats.shoe} castShadow />
         </group>
       </group>
 
@@ -663,67 +612,56 @@ const MariamAvatar: React.FC<{
 
         {/* ================= HEAD & MARIAM'S BEADED TAUPE SILK HIJAB ================= */}
         <group ref={headRef} position={[0, 1.5, 0]}>
-          {/* Outer Sculpted Silk Hijab Hood */}
-          <mesh position={[0, 0.014, -0.028]} scale={[1.05, 1.07, 1.1]} material={mats.hijab} castShadow>
-            <sphereGeometry args={[0.166, 28, 26]} />
-          </mesh>
-          {/* Soft Back Hijab Bun Silhouette */}
-          <mesh position={[0, -0.015, -0.158]} scale={[0.95, 0.9, 0.85]} material={mats.hijab} castShadow>
-            <sphereGeometry args={[0.095, 18, 16]} />
-          </mesh>
+          {/* Continuous Sculpted Silk Hijab Hood with integrated pleats & back silhouette */}
+          <mesh position={[0, 0.014, -0.026]} geometry={geos.hijabHood} material={mats.hijab} castShadow />
           {/* Face-Framing Draped Silk Side Folds */}
           <mesh position={[0, -0.005, 0.025]} rotation={[0.08, 0, 0]} scale={[1.02, 1.06, 0.88]} material={mats.hijab}>
-            <torusGeometry args={[0.142, 0.03, 12, 28]} />
+            <torusGeometry args={[0.142, 0.029, 14, 32]} />
           </mesh>
           {/* Sparkling Gold-Beaded Trim along Front Forehead Edge (from mariam.jpg!) */}
           {palette.beadedTrim && (
             <group>
               {hijabBeads.map(([bx, by, bz], bi) => (
-                <mesh key={bi} position={[bx, by, bz]} material={mats.gold}>
-                  <sphereGeometry args={[0.0062, 8, 8]} />
+                <mesh key={bi} position={[bx, by, bz]}>
+                  <sphereGeometry args={[0.0064, 10, 10]} />
+                  <meshStandardMaterial
+                    color="#f4d68c"
+                    emissive="#e0b252"
+                    emissiveIntensity={0.45}
+                    roughness={0.14}
+                    metalness={0.95}
+                  />
                 </mesh>
               ))}
             </group>
           )}
           {/* Inner Satin Underscarf Hairline Band */}
           <mesh position={[0, 0.028, 0.015]} rotation={[0.1, 0, 0]} material={mats.hijabInner}>
-            <sphereGeometry args={[0.154, 22, 20]} />
+            <sphereGeometry args={[0.153, 24, 20]} />
           </mesh>
 
-          {/* Expressive Warm Portrait-Textured Face */}
-          <mesh position={[0, -0.002, 0.036]} scale={[0.92, 1.01, 0.94]} material={mats.faceMat} castShadow>
-            <sphereGeometry args={[0.138, 32, 28]} />
-          </mesh>
+          {/* Anatomically Sculpted Portrait-Textured Face (integrated cheekbones, chin & nose!) */}
+          <mesh position={[0, -0.002, 0.036]} geometry={geos.head} material={mats.faceMat} castShadow />
 
-          {/* Delicate Sculpted Nose */}
-          <mesh position={[0, -0.012, 0.164]} rotation={[0.2, 0, 0]} material={mats.skin}>
-            <coneGeometry args={[0.013, 0.03, 10]} />
-          </mesh>
-
-          {/* Expressive Hazel-Green Eyes with Blinking, Catchlights & Natural Lashes */}
-          {([-0.045, 0.045] as const).map((ex, i) => (
-            <group key={i} position={[ex, 0.014, 0.149]}>
+          {/* Expressive Hazel-Green Eyes nested smoothly in sculpted eye sockets */}
+          {([-0.044, 0.044] as const).map((ex, i) => (
+            <group key={i} position={[ex, 0.014, 0.145]}>
               <group ref={i === 0 ? leftEyeRef : rightEyeRef}>
                 <mesh scale={[1.18, 0.92, 0.65]} material={mats.white}>
-                  <sphereGeometry args={[0.02, 14, 12]} />
+                  <sphereGeometry args={[0.02, 16, 14]} />
                 </mesh>
-                {/* Hazel-Green Outer Iris */}
                 <mesh position={[0, 0, 0.009]} material={mats.irisOuter}>
-                  <sphereGeometry args={[0.0145, 14, 12]} />
+                  <sphereGeometry args={[0.0145, 16, 14]} />
                 </mesh>
-                {/* Warm Golden-Hazel Inner Ring */}
                 <mesh position={[0, 0, 0.014]} material={mats.irisInner}>
-                  <sphereGeometry args={[0.0105, 12, 10]} />
+                  <sphereGeometry args={[0.0105, 14, 12]} />
                 </mesh>
-                {/* Pupil */}
                 <mesh position={[0, 0, 0.0175]} material={mats.pupil}>
-                  <sphereGeometry args={[0.0068, 10, 10]} />
+                  <sphereGeometry args={[0.0068, 12, 10]} />
                 </mesh>
-                {/* Double Specular Catchlight */}
                 <mesh position={[0.0048, 0.0045, 0.022]} material={mats.white}>
                   <sphereGeometry args={[0.0038, 8, 8]} />
                 </mesh>
-                {/* Delicate Curved Upper Eyelash Rim */}
                 <mesh position={[0, 0.013, 0.006]} rotation={[0, 0, i === 0 ? 0.14 : -0.14]} material={mats.lash}>
                   <boxGeometry args={[0.039, 0.0055, 0.008]} />
                 </mesh>
@@ -750,12 +688,21 @@ const MariamAvatar: React.FC<{
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
 
-      {mariamGlbUrl ? (
-        <GlbErrorBoundary fallback={proceduralMariam}>
-          <Suspense fallback={proceduralMariam}>
-            <GLBCharacterModel url={mariamGlbUrl} targetHeight={1.64} motionRef={glbMotionRef} />
-          </Suspense>
-        </GlbErrorBoundary>
+      {mariamModel ? (
+        mariamModel.format === 'vrm' ? (
+          <VRMCharacterModel
+            url={mariamModel.url}
+            targetHeight={1.64}
+            motionRef={vrmMotionRef}
+            fallback={proceduralMariam}
+          />
+        ) : (
+          <GlbErrorBoundary fallback={proceduralMariam}>
+            <Suspense fallback={proceduralMariam}>
+              <GLBCharacterModel url={mariamModel.url} targetHeight={1.64} motionRef={glbMotionRef} />
+            </Suspense>
+          </GlbErrorBoundary>
+        )
       ) : (
         proceduralMariam
       )}
@@ -797,7 +744,7 @@ const AnassGuideAvatar: React.FC<{
     holdingHands,
     guideMessage,
     settings,
-    anassGlbUrl,
+    anassModel,
     memories,
   } = useMuseum();
 
@@ -829,14 +776,34 @@ const AnassGuideAvatar: React.FC<{
   const nextBlinkRef = useRef(3.4);
   const blinkEndRef = useRef(0);
   const glbMotionRef = useRef({ speed: 0, talking: false });
+  const vrmMotionRef = useRef<VRMMotionInput>({
+    speed: 0,
+    talking: false,
+    holdingHands: false,
+    isMariam: false,
+    headYaw: 0,
+    headPitch: 0,
+  });
 
   const isHighlighted = interactionTarget?.type === 'guide' && interactionTarget.id === 'anass';
 
   const nameTex = useMemo(() => createNameTagTexture('Anass', 'Guide', '#e6c278'), []);
   useEffect(() => () => nameTex.dispose(), [nameTex]);
 
-  const torsoGeo = useMemo(() => createTailoredTorsoGeometry(true), []);
-  useEffect(() => () => torsoGeo.dispose(), [torsoGeo]);
+  const geos = useMemo(() => {
+    return {
+      head: createSculptedHeadGeometry('anass'),
+      torso: createTailoredTorsoGeometry(true),
+      shoe: createSculptedShoeGeometry('sneaker'),
+    };
+  }, []);
+  useEffect(() => {
+    return () => {
+      geos.head.dispose();
+      geos.torso.dispose();
+      geos.shoe.dispose();
+    };
+  }, [geos]);
 
   const suit = ANASS_SUIT_PALETTES[settings.appearance?.anassSuit ?? 'signature'] ?? ANASS_SUIT_PALETTES.signature;
 
@@ -906,7 +873,11 @@ const AnassGuideAvatar: React.FC<{
         bumpMap: woolBump,
         bumpScale: 0.006,
       }),
-      shoe: new THREE.MeshStandardMaterial({ color: '#201c1a', roughness: 0.36, metalness: 0.08 }),
+      shoe: new THREE.MeshStandardMaterial({
+        color: suit.isPolo ? '#eceae4' : '#201c1a',
+        roughness: 0.36,
+        metalness: 0.06,
+      }),
       gold: new THREE.MeshStandardMaterial({ color: suit.accent, roughness: 0.24, metalness: 0.88 }),
       silver: new THREE.MeshStandardMaterial({ color: '#a8aeb8', roughness: 0.32, metalness: 0.72 }),
       watchBand: new THREE.MeshStandardMaterial({ color: '#221d1a', roughness: 0.45 }),
@@ -1119,23 +1090,30 @@ const AnassGuideAvatar: React.FC<{
       nextBlinkRef.current = t + 3.1 + Math.random() * 2.5;
     }
     const blinkScale = t < blinkEndRef.current ? 0.12 : 1.0;
-    if (leftEyeRef.current) leftEyeRef.current.scale.y = THREE.MathUtils.lerp(leftEyeRef.current.scale.y, blinkScale, delta * 28);
-    if (rightEyeRef.current) rightEyeRef.current.scale.y = THREE.MathUtils.lerp(rightEyeRef.current.scale.y, blinkScale, delta * 28);
+    if (leftEyeRef.current) easing.damp(leftEyeRef.current.scale, 'y', blinkScale, 0.04, delta);
+    if (rightEyeRef.current) easing.damp(rightEyeRef.current.scale, 'y', blinkScale, 0.04, delta);
 
     // Warm Head Tracking (looks gently at Mariam or at the artwork)
-    if (headRef.current) {
-      let desiredHeadYaw = Math.sin(t * 0.8) * 0.05 * (1 - wAmp);
-      const lookPos = getLookTargetPos(interactionTarget, memories);
-      if (lookPos && !isWalking) {
-        const ang = Math.atan2(lookPos.x - posRef.current.x, lookPos.z - posRef.current.z);
-        let rel = ((ang - yawRef.current + Math.PI) % (Math.PI * 2)) - Math.PI;
-        if (rel < -Math.PI) rel += Math.PI * 2;
-        desiredHeadYaw = THREE.MathUtils.clamp(rel, -0.6, 0.6);
-      } else if (activelyHolding && !isWalking) {
-        desiredHeadYaw = 0.28; // Warm glance over at Mariam
-      }
-      headRef.current.rotation.y = THREE.MathUtils.lerp(headRef.current.rotation.y, desiredHeadYaw, delta * 5.5);
+    let desiredHeadYaw = Math.sin(t * 0.8) * 0.05 * (1 - wAmp);
+    const lookPos = getLookTargetPos(interactionTarget, memories);
+    if (lookPos && !isWalking) {
+      const ang = Math.atan2(lookPos.x - posRef.current.x, lookPos.z - posRef.current.z);
+      let rel = ((ang - yawRef.current + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (rel < -Math.PI) rel += Math.PI * 2;
+      desiredHeadYaw = THREE.MathUtils.clamp(rel, -0.6, 0.6);
+    } else if (activelyHolding && !isWalking) {
+      desiredHeadYaw = 0.28;
     }
+
+    if (headRef.current) {
+      easing.damp(headRef.current.rotation, 'y', desiredHeadYaw, 0.18, delta);
+    }
+
+    // Feed live motion state to VRM engine if custom .vrm is active
+    vrmMotionRef.current.speed = moveSpeed;
+    vrmMotionRef.current.talking = isPresenting && moveSpeed < 0.35;
+    vrmMotionRef.current.holdingHands = activelyHolding;
+    vrmMotionRef.current.headYaw = desiredHeadYaw;
   });
 
   const proceduralAnass = (
@@ -1149,9 +1127,7 @@ const AnassGuideAvatar: React.FC<{
           <mesh position={[0, -0.18, 0]} material={mats.trousers} castShadow>
             <capsuleGeometry args={[0.056, 0.28, 8, 12]} />
           </mesh>
-          <mesh position={[0, -0.38, 0.04]} material={mats.shoe} castShadow>
-            <boxGeometry args={[0.098, 0.072, 0.22]} />
-          </mesh>
+          <mesh position={[0, -0.41, 0.018]} geometry={geos.shoe} material={mats.shoe} castShadow />
         </group>
       </group>
 
@@ -1163,9 +1139,7 @@ const AnassGuideAvatar: React.FC<{
           <mesh position={[0, -0.18, 0]} material={mats.trousers} castShadow>
             <capsuleGeometry args={[0.056, 0.28, 8, 12]} />
           </mesh>
-          <mesh position={[0, -0.38, 0.04]} material={mats.shoe} castShadow>
-            <boxGeometry args={[0.098, 0.072, 0.22]} />
-          </mesh>
+          <mesh position={[0, -0.41, 0.018]} geometry={geos.shoe} material={mats.shoe} castShadow />
         </group>
       </group>
 
@@ -1183,7 +1157,7 @@ const AnassGuideAvatar: React.FC<{
       {/* Upper Body Group */}
       <group ref={torsoTwistRef}>
         {/* Sculpted Torso (Signature Collared Black Polo OR Tailored Museum Guide Blazer) */}
-        <mesh position={[0, 0.9, 0]} geometry={torsoGeo} material={mats.blazer} castShadow receiveShadow />
+        <mesh position={[0, 0.9, 0]} geometry={geos.torso} material={mats.blazer} castShadow receiveShadow />
 
         {suit.isPolo ? (
           /* Anass's Signature Black 3-Button Collared Polo (from anass.jpg!) */
@@ -1298,22 +1272,15 @@ const AnassGuideAvatar: React.FC<{
 
         {/* ================= HEAD & ANASS'S SHORT CURLY FADE + BEARD ================= */}
         <group ref={headRef} position={[0, 1.63, 0]}>
-          {/* Portrait-Textured Head (includes groomed beard, mustache, thick brows & faded sides) */}
-          <mesh scale={[0.94, 1.04, 0.96]} material={mats.faceMat} castShadow>
-            <sphereGeometry args={[0.148, 32, 28]} />
-          </mesh>
+          {/* Anatomically Sculpted Portrait-Textured Head (integrated jaw, brow ridge, nose & beard!) */}
+          <mesh geometry={geos.head} material={mats.faceMat} castShadow />
 
           {/* Ears */}
           <mesh position={[-0.142, -0.005, -0.005]} material={mats.skin}>
-            <sphereGeometry args={[0.025, 10, 10]} />
+            <sphereGeometry args={[0.025, 12, 12]} />
           </mesh>
           <mesh position={[0.142, -0.005, -0.005]} material={mats.skin}>
-            <sphereGeometry args={[0.025, 10, 10]} />
-          </mesh>
-
-          {/* Subtle Sculpted Nose */}
-          <mesh position={[0, -0.01, 0.145]} rotation={[0.18, 0, 0]} material={mats.skin}>
-            <coneGeometry args={[0.015, 0.036, 10]} />
+            <sphereGeometry args={[0.025, 12, 12]} />
           </mesh>
 
           {/* Subtle Base Dark Crown Cap + Sculpted Short Tight Curly Hair Top (Tapered Fade Sides!) */}
@@ -1326,18 +1293,18 @@ const AnassGuideAvatar: React.FC<{
             </mesh>
           ))}
 
-          {/* Expressive Blinking Espresso-Brown Eyes */}
-          {([-0.047, 0.047] as const).map((ex, i) => (
-            <group key={i} position={[ex, 0.013, 0.133]}>
+          {/* Expressive Blinking Espresso-Brown Eyes nested cleanly in sculpted eye sockets */}
+          {([-0.045, 0.045] as const).map((ex, i) => (
+            <group key={i} position={[ex, 0.013, 0.131]}>
               <group ref={i === 0 ? leftEyeRef : rightEyeRef}>
                 <mesh scale={[1.15, 0.88, 0.65]} material={mats.white}>
-                  <sphereGeometry args={[0.0185, 14, 12]} />
+                  <sphereGeometry args={[0.0185, 16, 14]} />
                 </mesh>
                 <mesh position={[0, 0, 0.0085]} material={mats.iris}>
-                  <sphereGeometry args={[0.013, 14, 12]} />
+                  <sphereGeometry args={[0.013, 16, 14]} />
                 </mesh>
                 <mesh position={[0, 0, 0.016]} material={mats.pupil}>
-                  <sphereGeometry args={[0.0068, 10, 10]} />
+                  <sphereGeometry args={[0.0068, 12, 10]} />
                 </mesh>
                 <mesh position={[0.004, 0.004, 0.02]} material={mats.white}>
                   <sphereGeometry args={[0.0034, 8, 8]} />
@@ -1396,17 +1363,47 @@ const AnassGuideAvatar: React.FC<{
         />
       </mesh>
 
-      {anassGlbUrl ? (
-        <GlbErrorBoundary fallback={proceduralAnass}>
-          <Suspense fallback={proceduralAnass}>
-            <GLBCharacterModel url={anassGlbUrl} targetHeight={1.77} motionRef={glbMotionRef} />
-          </Suspense>
-        </GlbErrorBoundary>
+      {anassModel ? (
+        anassModel.format === 'vrm' ? (
+          <VRMCharacterModel
+            url={anassModel.url}
+            targetHeight={1.77}
+            motionRef={vrmMotionRef}
+            fallback={proceduralAnass}
+          />
+        ) : (
+          <GlbErrorBoundary fallback={proceduralAnass}>
+            <Suspense fallback={proceduralAnass}>
+              <GLBCharacterModel url={anassModel.url} targetHeight={1.77} motionRef={glbMotionRef} />
+            </Suspense>
+          </GlbErrorBoundary>
+        )
       ) : (
         proceduralAnass
       )}
     </group>
   );
+};
+
+/**
+ * Subtle warm cinema key/rim fill light gliding smoothly with Mariam & Anass
+ * so their sculpted faces, hazel eyes, silk hijab folds & gold jewelry glow softly in every room.
+ */
+const HeroCharacterRimLight: React.FC = () => {
+  const { mariamStateRef, anassStateRef } = useMuseum();
+  const lightRef = useRef<THREE.PointLight>(null);
+
+  useFrame((_, rawDelta) => {
+    if (!lightRef.current) return;
+    const delta = Math.min(rawDelta, 0.05);
+    const m = mariamStateRef.current;
+    const a = anassStateRef.current;
+    const tx = (m.x + a.x) * 0.5 + Math.sin(m.facingYaw) * 0.65;
+    const tz = (m.z + a.z) * 0.5 + Math.cos(m.facingYaw) * 0.65;
+    easing.damp3(lightRef.current.position, [tx, 2.25, tz], 0.22, delta);
+  });
+
+  return <pointLight ref={lightRef} position={[0.5, 2.25, 3.8]} color="#ffe9c7" intensity={2.6} distance={5.8} decay={2} />;
 };
 
 export const Characters: React.FC = () => {
@@ -1434,6 +1431,7 @@ export const Characters: React.FC = () => {
 
   return (
     <group>
+      <HeroCharacterRimLight />
       <MariamAvatar
         shadowTex={shared.shadowTex}
         silkBump={shared.silkBump}

@@ -1,12 +1,18 @@
-Optional Custom 3D Avatar Models (.glb)
-========================================
-You can drop Ready Player Me, Avaturn, or Blender rigged GLB models here:
+Optional Custom 3D Avatar Models (.vrm or .glb)
+===============================================
+Drop custom humanoid 3D models here (checked in order: .vrm first, then .glb):
 
-  public/models/mariam.glb   -> automatically replaces Mariam's built-in 3D avatar
-  public/models/anass.glb    -> automatically replaces Anass's built-in 3D avatar
+  public/models/mariam.vrm   (or mariam.glb) -> replaces Mariam's built-in 3D avatar
+  public/models/anass.vrm    (or anass.glb)  -> replaces Anass's built-in 3D avatar
 
-Tips:
-- Models are automatically scaled to realistic heights (1.64m / 1.77m) and grounded on the floor.
-- Embedded Mixamo or GLB animation clips named with "Idle", "Walk"/"Run", or "Talk"/"Point"
-  will cross-fade automatically as Mariam and Anass move through the museum!
-- You can also upload .glb files directly inside the app via Curator Studio (press C) -> Mariam & Anass tab.
+Why .VRM is amazing (via @pixiv/three-vrm):
+- Free desktop creator: VRoid Studio (https://vroid.com/en/studio) with tons of free hijab/outfit presets
+- Works immediately with ZERO Mixamo setup: our VRM engine automatically drives walking legs,
+  bending knees/elbows, holding hands, Anass's guide pointing gesture, eye blinking, warm smiling,
+  lip-sync while talking, AND SpringBone cloth/hijab/hair physics!
+
+Or use .GLB (Ready Player Me, Avaturn, Tripo3D, Meshy, Blender):
+- Auto-scaled to realistic heights (1.64m / 1.77m) and grounded cleanly at y = 0.
+- Embedded clips named with "Idle", "Walk"/"Run", or "Talk"/"Point" cross-fade automatically.
+
+You can also upload .vrm / .glb files live inside the app: press C -> Mariam & Anass tab.

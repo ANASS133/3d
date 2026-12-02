@@ -31,8 +31,8 @@ export const CuratorModal: React.FC = () => {
     updateMemory,
     updateSettings,
     updateAppearance,
-    mariamGlbUrl,
-    anassGlbUrl,
+    mariamModel,
+    anassModel,
     uploadCharacterModel,
     removeCharacterModel,
     uploadSong,
@@ -455,44 +455,48 @@ export const CuratorModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Custom 3D .GLB / Ready Player Me / Mixamo Avatar Loader */}
+              {/* Custom 3D .VRM / .GLB (VRoid Studio / Ready Player Me / Mixamo) Avatar Loader */}
               <div className="rounded-2xl border border-[#d8b26e]/30 bg-[#d8b26e]/[0.05] p-5 space-y-4">
                 <div>
                   <h3 className="font-serif-display text-2xl font-semibold text-[#fbf3e6] flex items-center gap-2">
                     <Box className="w-4 h-4 text-[#e3bc76]" />
-                    Custom 3D Avatar Models (.glb / Ready Player Me / Mixamo)
+                    Custom 3D Avatar Models (.vrm / .glb — VRoid, Ready Player Me, Mixamo)
                   </h3>
                   <p className="text-xs leading-relaxed text-[#cfc0ae] mt-1">
-                    Want ultra-realistic or custom-sculpted 3D models? Upload rigged{' '}
-                    <code className="text-[#f3cf88]">.glb</code> avatars below (or drop{' '}
-                    <code className="text-[#f3cf88]">mariam.glb</code> &amp;{' '}
+                    Upload <code className="text-[#f3cf88]">.vrm</code> (powered by{' '}
+                    <code className="text-[#f3cf88]">@pixiv/three-vrm</code> with automatic walking, SpringBone
+                    hijab/cloth physics, blinking &amp; lip-sync!) or rigged{' '}
+                    <code className="text-[#f3cf88]">.glb</code> models below — or drop{' '}
+                    <code className="text-[#f3cf88]">mariam.vrm</code> / <code className="text-[#f3cf88]">mariam.glb</code>{' '}
+                    and <code className="text-[#f3cf88]">anass.vrm</code> /{' '}
                     <code className="text-[#f3cf88]">anass.glb</code> into{' '}
-                    <code className="text-[#f3cf88]">public/models/</code>). Embedded Idle, Walk, and Talk animations
-                    play automatically!
+                    <code className="text-[#f3cf88]">public/models/</code>.
                   </p>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-3.5">
-                  {/* Mariam GLB card */}
+                  {/* Mariam Model card */}
                   <div className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-[#fae7ec]">Mariam 3D Model</span>
                       <span className="text-[10px] uppercase tracking-wider text-[#d8b26e]">
-                        {mariamGlbUrl ? 'Custom GLB' : 'Built-in Sculpt'}
+                        {mariamModel ? `Custom ${mariamModel.format.toUpperCase()}` : 'Built-in Sculpt'}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#baa894] truncate">
                       {settings.appearance?.mariamGlbName ??
-                        (mariamGlbUrl ? 'Loaded from public/models/mariam.glb' : 'Using sculpted silk hijab avatar')}
+                        (mariamModel
+                          ? `Loaded from public/models/mariam.${mariamModel.format}`
+                          : 'Using anatomically sculpted silk hijab avatar')}
                     </p>
                     <input
                       ref={mariamGlbRef}
                       type="file"
-                      accept=".glb,.gltf"
+                      accept=".vrm,.glb,.gltf"
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) void uploadCharacterModel('mariam', f).then(() => flash('Loaded Mariam 3D .glb model!'));
+                        if (f) void uploadCharacterModel('mariam', f).then(() => flash(`Loaded Mariam 3D model (${f.name})!`));
                       }}
                     />
                     <div className="flex items-center gap-2">
@@ -501,7 +505,7 @@ export const CuratorModal: React.FC = () => {
                         className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d8b26e]/20 hover:bg-[#d8b26e]/30 border border-[#d8b26e]/40 px-3 py-1.5 text-xs font-medium text-[#fae7c4] cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        Upload .glb
+                        Upload .vrm / .glb
                       </button>
                       {settings.appearance?.mariamGlbName && (
                         <button
@@ -515,26 +519,28 @@ export const CuratorModal: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Anass GLB card */}
+                  {/* Anass Model card */}
                   <div className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-[#f5e3c2]">Anass 3D Model</span>
                       <span className="text-[10px] uppercase tracking-wider text-[#d8b26e]">
-                        {anassGlbUrl ? 'Custom GLB' : 'Built-in Sculpt'}
+                        {anassModel ? `Custom ${anassModel.format.toUpperCase()}` : 'Built-in Sculpt'}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#baa894] truncate">
                       {settings.appearance?.anassGlbName ??
-                        (anassGlbUrl ? 'Loaded from public/models/anass.glb' : 'Using sculpted museum guide avatar')}
+                        (anassModel
+                          ? `Loaded from public/models/anass.${anassModel.format}`
+                          : 'Using anatomically sculpted guide avatar')}
                     </p>
                     <input
                       ref={anassGlbRef}
                       type="file"
-                      accept=".glb,.gltf"
+                      accept=".vrm,.glb,.gltf"
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
-                        if (f) void uploadCharacterModel('anass', f).then(() => flash('Loaded Anass 3D .glb model!'));
+                        if (f) void uploadCharacterModel('anass', f).then(() => flash(`Loaded Anass 3D model (${f.name})!`));
                       }}
                     />
                     <div className="flex items-center gap-2">
@@ -543,7 +549,7 @@ export const CuratorModal: React.FC = () => {
                         className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#d8b26e]/20 hover:bg-[#d8b26e]/30 border border-[#d8b26e]/40 px-3 py-1.5 text-xs font-medium text-[#fae7c4] cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        Upload .glb
+                        Upload .vrm / .glb
                       </button>
                       {settings.appearance?.anassGlbName && (
                         <button

@@ -72,8 +72,10 @@ interface MuseumContextValue {
   toggleCameraMode: () => void;
   holdingHands: boolean;
   toggleHoldingHands: () => void;
-  mariamGlbUrl: string | null;
-  anassGlbUrl: string | null;
+  cinematicPost: boolean;
+  toggleCinematicPost: () => void;
+  mariamModel: { url: string; format: 'vrm' | 'glb' } | null;
+  anassModel: { url: string; format: 'vrm' | 'glb' } | null;
   updateAppearance: (patch: Partial<CharacterAppearance>) => Promise<void>;
   uploadCharacterModel: (who: 'mariam' | 'anass', file: File) => Promise<void>;
   removeCharacterModel: (who: 'mariam' | 'anass') => Promise<void>;
@@ -129,8 +131,9 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [lightingMood, setLightingMood] = useState<LightingMood>('golden');
   const [cameraMode, setCameraMode] = useState<CameraMode>('third');
   const [holdingHands, setHoldingHands] = useState(false);
-  const [mariamGlbUrl, setMariamGlbUrl] = useState<string | null>(null);
-  const [anassGlbUrl, setAnassGlbUrl] = useState<string | null>(null);
+  const [cinematicPost, setCinematicPost] = useState(true);
+  const [mariamModel, setMariamModel] = useState<{ url: string; format: 'vrm' | 'glb' } | null>(null);
+  const [anassModel, setAnassModel] = useState<{ url: string; format: 'vrm' | 'glb' } | null>(null);
   const [guideMessage, setGuideMessage] = useState<GuideMessage | null>(null);
   const [openDoors, setOpenDoors] = useState<Record<string, boolean>>({});
   const [interactionTarget, setInteractionTarget] = useState<InteractionTarget | null>(null);
@@ -237,26 +240,38 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
       if (loadedMariamGlb) {
         mObjUrl = URL.createObjectURL(loadedMariamGlb.blob);
-        setMariamGlbUrl(mObjUrl);
+        const fmt = loadedMariamGlb.name.toLowerCase().endsWith('.vrm') ? 'vrm' : 'glb';
+        setMariamModel({ url: mObjUrl, format: fmt });
         setSettings((prev) => ({
           ...prev,
           appearance: { ...prev.appearance, mariamGlbName: loadedMariamGlb.name },
         }));
       } else {
-        const staticM = await probeStaticGlb('/models/mariam.glb');
-        if (mounted && staticM) setMariamGlbUrl(staticM);
+        const staticVrm = await probeStaticGlb('/models/mariam.vrm');
+        if (mounted && staticVrm) {
+          setMariamModel({ url: staticVrm, format: 'vrm' });
+        } else {
+          const staticM = await probeStaticGlb('/models/mariam.glb');
+          if (mounted && staticM) setMariamModel({ url: staticM, format: 'glb' });
+        }
       }
 
       if (loadedAnassGlb) {
         aObjUrl = URL.createObjectURL(loadedAnassGlb.blob);
-        setAnassGlbUrl(aObjUrl);
+        const fmt = loadedAnassGlb.name.toLowerCase().endsWith('.vrm') ? 'vrm' : 'glb';
+        setAnassModel({ url: aObjUrl, format: fmt });
         setSettings((prev) => ({
           ...prev,
           appearance: { ...prev.appearance, anassGlbName: loadedAnassGlb.name },
         }));
       } else {
-        const staticA = await probeStaticGlb('/models/anass.glb');
-        if (mounted && staticA) setAnassGlbUrl(staticA);
+        const staticVrm = await probeStaticGlb('/models/anass.vrm');
+        if (mounted && staticVrm) {
+          setAnassModel({ url: staticVrm, format: 'vrm' });
+        } else {
+          const staticA = await probeStaticGlb('/models/anass.glb');
+          if (mounted && staticA) setAnassModel({ url: staticA, format: 'glb' });
+        }
       }
     })();
 
@@ -300,6 +315,10 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       audioEngine.playInspectChime();
       return next;
     });
+  }, []);
+
+  const toggleCinematicPost = useCallback(() => {
+    setCinematicPost((prev) => !prev);
   }, []);
 
   const dismissGuideMessage = useCallback(() => {
@@ -496,16 +515,17 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (who: 'mariam' | 'anass', file: File) => {
       await saveCharacterGlb(who, file, file.name);
       const url = URL.createObjectURL(file);
+      const format: 'vrm' | 'glb' = file.name.toLowerCase().endsWith('.vrm') ? 'vrm' : 'glb';
       if (who === 'mariam') {
-        setMariamGlbUrl((prev) => {
-          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
-          return url;
+        setMariamModel((prev) => {
+          if (prev?.url.startsWith('blob:')) URL.revokeObjectURL(prev.url);
+          return { url, format };
         });
         await updateAppearance({ mariamGlbName: file.name });
       } else {
-        setAnassGlbUrl((prev) => {
-          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
-          return url;
+        setAnassModel((prev) => {
+          if (prev?.url.startsWith('blob:')) URL.revokeObjectURL(prev.url);
+          return { url, format };
         });
         await updateAppearance({ anassGlbName: file.name });
       }
@@ -517,14 +537,14 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (who: 'mariam' | 'anass') => {
       await clearCharacterGlb(who);
       if (who === 'mariam') {
-        setMariamGlbUrl((prev) => {
-          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+        setMariamModel((prev) => {
+          if (prev?.url.startsWith('blob:')) URL.revokeObjectURL(prev.url);
           return null;
         });
         await updateAppearance({ mariamGlbName: undefined });
       } else {
-        setAnassGlbUrl((prev) => {
-          if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
+        setAnassModel((prev) => {
+          if (prev?.url.startsWith('blob:')) URL.revokeObjectURL(prev.url);
           return null;
         });
         await updateAppearance({ anassGlbName: undefined });
@@ -579,8 +599,8 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const resetAll = useCallback(async () => {
     await clearAllSavedMuseumData();
     audioEngine.setCustomSongBlob(null);
-    setMariamGlbUrl(null);
-    setAnassGlbUrl(null);
+    setMariamModel(null);
+    setAnassModel(null);
     setSettings(DEFAULT_SETTINGS);
     setSavedPatches({});
     setMemories(DEFAULT_MEMORIES);
@@ -601,8 +621,10 @@ export const MuseumProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         toggleCameraMode,
         holdingHands,
         toggleHoldingHands,
-        mariamGlbUrl,
-        anassGlbUrl,
+        cinematicPost,
+        toggleCinematicPost,
+        mariamModel,
+        anassModel,
         updateAppearance,
         uploadCharacterModel,
         removeCharacterModel,

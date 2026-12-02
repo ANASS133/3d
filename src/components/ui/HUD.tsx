@@ -35,6 +35,8 @@ export const HUD: React.FC = () => {
     toggleCameraMode,
     holdingHands,
     toggleHoldingHands,
+    cinematicPost,
+    toggleCinematicPost,
     guideMessage,
     askAnass,
     dismissGuideMessage,
@@ -184,6 +186,18 @@ export const HUD: React.FC = () => {
           >
             {moodInfo.icon}
             <span className="hidden lg:inline">{moodInfo.label}</span>
+          </button>
+
+          <button
+            onClick={toggleCinematicPost}
+            title={cinematicPost ? 'Cinema Bloom & SMAA: ON (Click for Performance Mode)' : 'Cinema Bloom & SMAA: OFF'}
+            className={`inline-flex items-center justify-center rounded-full border backdrop-blur-md p-2 transition cursor-pointer shadow-lg ${
+              cinematicPost
+                ? 'border-[#d8b26e]/50 bg-[#d8b26e]/20 text-[#fae7c4]'
+                : 'border-white/15 bg-[#120e0b]/75 hover:bg-[#221b15]/90 text-[#9e8f7e]'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
           </button>
 
           <button
